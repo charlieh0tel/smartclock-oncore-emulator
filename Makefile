@@ -46,6 +46,9 @@ flash-ut-plus flash-vp-six flash-z3817a: flash-%:
 # probe-rs) and raw binary from the flash's start (0x08000000), named by
 # commit and model, and their SHA256SUMS, in $(IMAGES).  `vp` is the
 # default build, no feature.
+# The tracked shell scripts, by their shebang (AGENTS.md, Shell).
+SHELL_SCRIPTS = $(shell git grep -lIE '^\#!.*\b(ba|da)?sh\b' -- ':!*.md' ':!hardware/ee_tooling')
+
 IMAGES = firmware/oncore-fw/target/images
 IMAGE_MODELS = vp ut-plus vp-six z3817a
 IMAGE_COMMIT = $(shell git describe --always --dirty --abbrev=12 --exclude='*')
@@ -87,6 +90,7 @@ lint: stack
 	cd firmware/tools && uv run ruff format --check . && uv run ruff check . && uv run mypy .
 	cd bench && uv run ruff format --check . && uv run ruff check . && uv run mypy . && uv run pytest -q
 	cd hardware && uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest -q
+	shellcheck $(SHELL_SCRIPTS)
 
 # Every firmware build, with and without rtt, nucleo, ut-plus,
 # vp-six and z3817a,
