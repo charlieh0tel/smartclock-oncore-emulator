@@ -3,7 +3,8 @@
 # commit, then `make images`: every run keeps the production images as an
 # artifact; a tag's run also publishes them as that tag's GitHub release.
 # The toolchain, its target and llvm-tools come from
-# firmware/rust-toolchain.toml.
+# firmware/rust-toolchain.toml.  actionlint checks the workflows, their
+# `run:` scripts through shellcheck.
 name: CI
 
 on:
@@ -41,6 +42,19 @@ jobs:
           name: oncore-fw-${{ github.sha }}
           path: firmware/oncore-fw/target/images/
           if-no-files-found: error
+
+  actionlint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The image carries shellcheck, which actionlint runs on `run:`.
+      - uses: docker://rhysd/actionlint:1.7.7
+        with:
+          args: -color
 
   # Only this job can write, and it runs nothing from the repository or
   # its dependencies: it publishes the images the build job kept.
