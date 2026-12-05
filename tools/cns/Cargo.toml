@@ -1,0 +1,27 @@
+[package]
+name = "cns"
+version = "0.1.0"
+license = "GPL-3.0-only"
+description = "Check, set and hold the CNS Clock II's GPS receiver"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+jiff = "1.1.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serialport = "4.10.1"
+smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.10.9", version = "1.10.9" }
+thiserror = "2.0.21"
+toml = "1.2.3"
+
+# firmware/Cargo.toml's lints, less its no_std stack limits.
+[lints.rust]
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+unsafe_code = "deny"
+
+[lints.clippy]
+items_after_statements = "warn"
+doc_markdown = "warn"
+enum_glob_use = "deny"
