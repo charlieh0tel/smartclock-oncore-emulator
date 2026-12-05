@@ -1,0 +1,4 @@
+# The toolchain the firmware is built with (firmware/rust-toolchain.toml).
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
