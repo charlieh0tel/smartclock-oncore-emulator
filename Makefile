@@ -72,15 +72,14 @@ images:
 # Before each commit (AGENTS.md): every crate formatted, the workspace's
 # and oncore-fw's (its own workspace, which `cargo fmt` in firmware/ does
 # not reach), clippy on the host crates and on every firmware build,
-# warnings as errors, tools/cns formatted and clippy-clean, the Python
-# checks and tests (firmware/tools, bench, hardware; hardware's mypy files
-# are its pyproject.toml's), and `stack`.
+# warnings as errors, the Python checks and tests (firmware/tools, bench,
+# hardware; hardware's mypy files are its pyproject.toml's), and `stack`.
 lint: stack
 	cd firmware && cargo fmt --check
 	cd firmware/oncore-fw && cargo fmt --check
 	@# No wildcard imports, `use super::*` in tests included (AGENTS.md):
 	@# clippy's wildcard_imports does not report these.
-	@if git grep -nE '^\s*(pub(\([a-z]+\))? )?use [^;]*::\*;' -- 'firmware/*.rs' 'tools/*.rs'; then \
+	@if git grep -nE '^\s*(pub(\([a-z]+\))? )?use [^;]*::\*;' -- 'firmware/*.rs'; then \
 		echo "wildcard imports (above)"; exit 1; fi
 	cd firmware && cargo clippy --all-targets -- -D warnings
 	for features in "" rtt nucleo rtt,nucleo ut-plus rtt,ut-plus vp-six z3817a rtt,z3817a; do \
@@ -88,7 +87,6 @@ lint: stack
 			-F "$$features" --bins -- -D warnings) || exit 1; \
 	done
 	cd firmware/oncore-fw && cargo clippy --release --examples -- -D warnings
-	cd tools/cns && cargo fmt --check && cargo clippy --all-targets -- -D warnings
 	cd firmware/tools && uv run ruff format --check . && uv run ruff check . && uv run mypy .
 	cd bench && uv run ruff format --check . && uv run ruff check . && uv run mypy . && uv run pytest -q
 	cd hardware && uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest -q

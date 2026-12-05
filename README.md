@@ -42,7 +42,6 @@ needed to have one made.
 | `production/` | each board's fabrication files (Gerbers, BOM, placement, source) |
 | `firmware/` | the Rust firmware and its host tools (`firmware/README.md`) |
 | `bench/` | bench tools: flashing, 1 PPS comparison (`bench/README.md`) |
-| `tools/cns/` | the CNS Clock II's GPS receiver: check, set and hold it (`tools/cns/README.md`) |
 | `docs/` | the messages, the connector, bring-up and test results |
 | `PLAN.md` | the design and its reasons |
 | `third_party/` | vendor documents (`third_party/NOTICE`) |
