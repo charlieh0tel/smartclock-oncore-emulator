@@ -332,8 +332,6 @@ Its settings changed on 2026-11-09:
 | 12:47 | GPSTime's default internal receiver delay, 55 ns on a new install, sent as its "UTC Correction" |
 | 12:53 | internal receiver delay 48 ns (the manual's revision M figure); antenna and measurement cable delays 0 |
 
-`tools/cns` checks, sets and holds it (`tools/cns/README.md`).
-
 ### Three receivers on one antenna
 
 The board's LEA-M8T on a jig, an eight-channel VP on a jig and the CNS,
