@@ -10,7 +10,7 @@ anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 jiff = "1.1.0"
 serde = { version = "1.0.229", features = ["derive"] }
-serialport = "4.10.1"
+serialport = { version = "4.10.1", default-features = false }
 smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.10.9", version = "1.10.9" }
 thiserror = "2.0.21"
 toml = "1.2.3"
