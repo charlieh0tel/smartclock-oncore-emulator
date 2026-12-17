@@ -8,7 +8,10 @@ as `firmware/tools/board_serial.py` does over SWD.
     uv run python stm32boot.py id [--knock] DEVICE
     uv run python stm32boot.py write [--knock] [--go] DEVICE FIRMWARE.bin
     uv run python stm32boot.py build [--knock] [--go] DEVICE
-    uv run python stm32boot.py {id,build} --relay DEVICE
+    uv run python stm32boot.py {id,build} --relay [--resume SETTING] DEVICE
+    uv run python stm32boot.py write --relay [--resume SETTING] DEVICE FIRMWARE.bin
+
+DEVICE is a local port or a pyserial URL, such as `rfc2217://HOST:PORT` for one behind ser2net.
 
 The board's bootloader must be running: a blank part starts it itself; `--knock` has the
 emulator's firmware start it, with the bench knock, `@@Zb`, on the instrument's port (J1 through
@@ -19,11 +22,17 @@ the jig, or J5) at 9600 8N1, answered with the same frame before the board jumps
 started first), DEVICE the instrument's port: zeros, the knock and its echo at 9600 8N1, a break
 that switches the relay to 19200 8E1, the bootloader at that rate, Go, and a last break that resets
 the instrument.
+
+`--resume` goes back, with no knock, to a board a broken-off `--relay` run left in its bootloader,
+its power on since.  It names the relay's setting now: `switched`, as the broken-off run left it
+once it had printed `relay switched`, or `unswitched`, the relay started anew or never switched.
+A break to a switched relay resets the instrument, so only `unswitched` sends one first.
 """
 
 import argparse
 import sys
 import time
+from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
@@ -51,6 +60,9 @@ BUILD_ID_LEN = 96
 """The build identity's room in flash, NUL-padded (`oncore-fw/src/main.rs`)."""
 CHUNK = 256
 """The most one read or write moves (AN3155, 3.4 and 3.5)."""
+ABANDON = bytes([SYNC]) * (1 + CHUNK + 1)
+"""Ends whatever command a broken-off run left the bootloader in: the longest wait is a whole
+write's count, data and checksum.  Any bytes over are bad commands, each answered NACK."""
 WORD = 4
 """Writes are whole words; the last is padded with erased bytes."""
 ERASED = 0xFF
@@ -63,12 +75,14 @@ ECHO_WAIT_S = 2.0
 ECHO_READ_TIMEOUT_S = 0.1
 RELAY_BAUD = 19200
 """The bootloader's rate through the relay, 8E1: the relay's second setting."""
-RELAY_BREAK_S = 0.02
-"""A break: the first switches the relay to its second setting, the next resets the instrument."""
-RELAY_SETTLE_S = 0.03
+RELAY_BREAK_S = 0.05
+"""A break: the first switches the relay to its second setting, the next resets the instrument.
+Long enough that a network's jitter between its start and end leaves a break; a longer one is
+harmless to the relay."""
+RELAY_SETTLE_S = 0.25
 """After the switch, time for the byte the relay sends on switching (`E`, often garbled, as the
-port is still at 9600 8N1 when it comes) to arrive through a USB adapter's latency timer, to be
-discarded before the sync."""
+port is still at 9600 8N1 when it comes) to arrive through a USB adapter's latency timer or a
+network, to be discarded before the sync."""
 LONGEST_COMMAND = 22
 """The board's longest instrument command, `@@` through LF (smartclock-gps `MAX_COMMAND`)."""
 RELAY_FILLER = bytes(LONGEST_COMMAND)
@@ -94,6 +108,15 @@ class RelayPort(Port, Protocol):
     baudrate: int
     parity: str
     break_condition: bool
+
+
+class RelaySetting(StrEnum):
+    """Which of its two line settings the relay is on, for `--resume`."""
+
+    UNSWITCHED = "unswitched"
+    """The first, 9600 8N1: a break switches it."""
+    SWITCHED = "switched"
+    """The second, 19200 8E1: a break resets the instrument."""
 
 
 class BootloaderError(Exception):
@@ -159,7 +182,19 @@ class Bootloader:
         self._send(bytes([code, code ^ 0xFF]), what)
 
     def connect(self) -> None:
-        """Syncs the bootloader's baud rate.  One already synced takes 0x7F as a command's
+        """Syncs the bootloader's baud rate, first as it is, then after ending a command a
+        broken-off run may have left it in ([`ABANDON`]).  Such a command is at worst a write
+        of the run's own chunk, which `flash` erases again."""
+        if self._synced():
+            return
+        self._port.write(ABANDON)
+        while self._port.read(len(ABANDON)):
+            pass
+        if not self._synced():
+            raise BootloaderError("no answer to 0x7F: is the bootloader running?")
+
+    def _synced(self) -> bool:
+        """Whether the bootloader answers 0x7F.  One already synced takes it as a command's
         first byte and waits; a second makes a bad command, which it answers NACK.  A stray
         byte before the answer (one late through a USB adapter) is passed over, not taken
         for no answer, which would send a second 0x7F to a bootloader that took the first."""
@@ -168,8 +203,8 @@ class Bootloader:
             self._port.write(bytes([SYNC]))
             while reply := self._port.read(1):
                 if reply in (bytes([ACK]), bytes([NACK])):
-                    return
-        raise BootloaderError("no answer to 0x7F: is the bootloader running?")
+                    return True
+        return False
 
     def product_id(self) -> int:
         self._command(GET_ID, "get ID")
@@ -203,6 +238,10 @@ class Bootloader:
         if len(data) != count:
             raise BootloaderError(f"read at {address:#010x}: {len(data)} of {count} bytes")
         return data
+
+    def has_firmware(self) -> bool:
+        """Whether flash starts with a vector table, which `flash` writes last."""
+        return self.read(FLASH, WORD) != bytes([ERASED]) * WORD
 
     def go(self, address: int) -> None:
         """Starts the code whose vector table is at `address`."""
@@ -252,16 +291,30 @@ def relay_break(port: RelayPort) -> None:
     port.break_condition = False
 
 
-def relay_bootloader(port: RelayPort, wait_s: float = ECHO_WAIT_S) -> Bootloader:
-    """The board's bootloader through the relay on `port`, open at 9600 8N1: the knock, its
-    echo, and the break that switches both the relay and `port` to 19200 8E1."""
-    if not knocked(port, wait_s, lead=RELAY_FILLER):
-        raise BootloaderError("no answer to the knock")
-    relay_break(port)
+def relay_bootloader(
+    port: RelayPort, resume: RelaySetting | None = None, wait_s: float = ECHO_WAIT_S
+) -> Bootloader:
+    """The board's bootloader through the relay on `port`, open at 9600 8N1: the knock and its
+    echo, unless `resume` says the board is in its bootloader already; the break that switches
+    the relay, unless it is switched; and `port` to 19200 8E1."""
+    if resume is None:
+        if not knocked(port, wait_s, lead=RELAY_FILLER):
+            raise BootloaderError("no answer to the knock")
+        print("knock answered", flush=True)
+    if resume is not RelaySetting.SWITCHED:
+        relay_break(port)
+        print("relay switched", flush=True)
     port.baudrate = RELAY_BAUD
     port.parity = serial.PARITY_EVEN
     time.sleep(RELAY_SETTLE_S)
     return Bootloader(port)
+
+
+def open_port(
+    device: str, baud: int, parity: str = serial.PARITY_NONE, timeout: float = READ_TIMEOUT_S
+) -> serial.Serial:
+    """`device`, a local port or a pyserial URL, eight bits and one stop bit."""
+    return serial.serial_for_url(device, baudrate=baud, parity=parity, timeout=timeout)
 
 
 def run(boot: Bootloader, action: str, image: Path | None, go: bool) -> bool:
@@ -279,11 +332,49 @@ def run(boot: Bootloader, action: str, image: Path | None, go: bool) -> bool:
         found = identity is not None
         print(f"its build: {identity}" if found else "its build: none in flash")
     if go:
+        if not boot.has_firmware():
+            raise BootloaderError("flash holds no firmware to start: write it")
         boot.go(FLASH)
-        print("started")
+        print("started", flush=True)
     elif action != "id":
         print("power-cycle the board to start it")
     return found
+
+
+RELAY_LEFT = (
+    "the instrument stays frozen; keep its power on.  If 'started' was printed, only its reset is"
+    " left; if 'relay switched' was, go back with --resume switched; if neither, rerun as before,"
+    " or with --resume unswitched if the knock was answered"
+)
+"""What to do after a `--relay` run breaks off, by the last thing it printed."""
+
+
+def through_relay(args: argparse.Namespace) -> bool:
+    """The action through a SmartClock's relay, the instrument reset after; whether it found
+    what it looked for."""
+    with open_port(args.device, ONCORE_BAUD, timeout=ECHO_READ_TIMEOUT_S) as port:
+        boot = relay_bootloader(port, args.resume)
+        port.timeout = READ_TIMEOUT_S
+        found = run(boot, args.action, getattr(args, "image", None), go=True)
+        relay_break(port)
+    print("instrument reset")
+    return found
+
+
+def direct(args: argparse.Namespace) -> bool:
+    """The action on a board whose port DEVICE is; whether it found what it looked for."""
+    if args.knock:
+        with open_port(args.device, ONCORE_BAUD, timeout=ECHO_READ_TIMEOUT_S) as port:
+            if not knocked(port):
+                raise BootloaderError("no answer to the knock")
+        print("knock answered")
+    with open_port(args.device, BAUD, parity=serial.PARITY_EVEN) as port:
+        return run(
+            Bootloader(port),
+            args.action,
+            getattr(args, "image", None),
+            go=getattr(args, "go", False),
+        )
 
 
 def main() -> int:
@@ -297,7 +388,13 @@ def main() -> int:
         action="store_true",
         help="through a SmartClock's console relay: knock, switch, bootloader, Go, reset",
     )
-    common.add_argument("device")
+    common.add_argument(
+        "--resume",
+        type=RelaySetting,
+        choices=list(RelaySetting),
+        help="with --relay: the board left in its bootloader, the relay on this setting",
+    )
+    common.add_argument("device", help="a local port or a pyserial URL (rfc2217://HOST:PORT)")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("id", parents=[common])
     go = argparse.ArgumentParser(add_help=False)
@@ -306,34 +403,14 @@ def main() -> int:
     write.add_argument("image", type=Path)
     sub.add_parser("build", parents=[common, go])
     args = parser.parse_args()
-    image = getattr(args, "image", None)
-    if args.relay:
-        with serial.Serial(args.device, ONCORE_BAUD, timeout=ECHO_READ_TIMEOUT_S) as port:
-            try:
-                boot = relay_bootloader(port)
-                print("knock answered; relay switched")
-                port.timeout = READ_TIMEOUT_S
-                found = run(boot, args.action, image, go=True)
-            except BootloaderError as e:
-                print(f"{args.device}: {e}; the instrument stays frozen", file=sys.stderr)
-                return 1
-            relay_break(port)
-            print("instrument reset")
-        return 0 if found else 1
-    if args.knock:
-        with serial.Serial(args.device, ONCORE_BAUD, timeout=ECHO_READ_TIMEOUT_S) as port:
-            if not knocked(port):
-                print(f"{args.device}: no answer to the knock", file=sys.stderr)
-                return 1
-        print("knock answered")
-    with serial.Serial(
-        args.device, BAUD, parity=serial.PARITY_EVEN, timeout=READ_TIMEOUT_S
-    ) as port:
-        try:
-            found = run(Bootloader(port), args.action, image, go=getattr(args, "go", False))
-        except BootloaderError as e:
-            print(f"{args.device}: {e}", file=sys.stderr)
-            return 1
+    if args.resume and not args.relay:
+        parser.error("--resume is for --relay")
+    try:
+        found = through_relay(args) if args.relay else direct(args)
+    except (BootloaderError, serial.SerialException) as e:
+        frozen = f"; {RELAY_LEFT}" if args.relay else ""
+        print(f"{args.device}: {e}{frozen}", file=sys.stderr)
+        return 1
     return 0 if found else 1
 
 
