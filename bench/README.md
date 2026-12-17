@@ -84,17 +84,24 @@ empty at power-on and the part starts its ROM bootloader.  For parts
   `relay switched`; `unswitched` if `smartclock-cli passthrough` was
   started anew since, or the relay was never switched.  Only
   `unswitched` sends a break first: a break to a switched relay resets
-  the instrument.  It ends a command the bootloader was left partway
-  through.  Use it with `write`: with no vector table in flash, `id` and
-  `build` refuse Go, and the board stays in its bootloader.  The power must have stayed on: a write that breaks off
-  leaves the vector table erased, and power-cycled, the board starts
-  its ROM bootloader with the module running, which may answer only
-  over SWD (PLAN.md, "Bootloader re-entry").
+  the instrument.  If the port's transmit line went low as the link
+  dropped, the relay took that for a break and the instrument has reset
+  (its port answers SCPI): start `passthrough` again, then
+  `unswitched`.  `--resume` ends a command the bootloader was left
+  partway through.  Use it with `write`: with no vector table in flash,
+  `id` and `build` refuse Go, and the board stays in its bootloader.
+  The power must have stayed on: a write that breaks off leaves the
+  vector table erased, and power-cycled, the board starts its ROM
+  bootloader with the module running, which may answer only over SWD
+  (PLAN.md, "Bootloader re-entry").
 - DEVICE is a local port or a pyserial URL: `rfc2217://HOST:PORT` for a
   port behind ser2net, with `?ign_set_control` for a server that does
   not answer control requests.
 
-Not checked on hardware: `--resume`, and a break through a network port.
+Not checked on hardware: `--resume`, a break through a network port,
+whether a network server closing its port resets the instrument, and the
+bootloader's rate holding through the instrument's 9600 baud commands
+after that.
 
 An update: `uv run python stm32boot.py write --knock --go DEVICE
 oncore-fw.bin`.  Its build: `uv run python stm32boot.py build --knock --go DEVICE`.
