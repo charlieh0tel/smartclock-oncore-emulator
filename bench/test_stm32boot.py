@@ -50,14 +50,13 @@ class FakeBootloader:
         return data
 
     def write(self, data: bytes, /) -> None:
-        self._in += data
-        self._step()
+        for b in data:
+            self._in += bytes([b])
+            self._step()
 
-    def _take(self, n: int) -> bytes | None:
-        if len(self._in) < n:
-            return None
-        data, self._in = self._in[:n], self._in[n:]
-        return data
+    def _refuse(self) -> None:
+        self._in = b""
+        self._out += bytes([NACK])
 
     def _step(self) -> None:
         if not self.synced and self._in[:1] == bytes([stm32boot.SYNC]):
@@ -68,8 +67,7 @@ class FakeBootloader:
             return
         code = self._in[0]
         if self._in[1] != code ^ 0xFF:
-            self._in = b""
-            self._out += bytes([NACK])
+            self._refuse()
             return
         body = self._in[2:]
         if code == stm32boot.GET_ID:
@@ -102,13 +100,21 @@ class FakeBootloader:
         if not body:
             self._out += bytes([ACK])
             return
+        if len(body) < 5:
+            return
         if len(body) == 5:
-            self._out += bytes([ACK])
+            if stm32boot.xor(body):
+                self._refuse()
+            else:
+                self._out += bytes([ACK])
             return
         address = int.from_bytes(body[:4], "big")
         count = body[5] + 1
         if write:
             if len(body) < 5 + 1 + count + 1:
+                return
+            if stm32boot.xor(body[5:]):
+                self._refuse()
                 return
             data = self._written(address, body[6 : 6 + count])
             self.writes.append(address)
@@ -302,6 +308,7 @@ class FakeRelay(FakeBootloader):
 
 def test_the_relay_knocks_switches_and_reaches_the_bootloader() -> None:
     relay = FakeRelay()
+    flashed_identity(relay, 0)
     boot = stm32boot.relay_bootloader(relay)
     assert relay.before_switch == stm32boot.RELAY_FILLER + oncore.BOOTLOADER_KNOCK
     assert relay.breaks == 1
@@ -324,6 +331,7 @@ def test_the_relay_stops_without_the_echo() -> None:
 
 def test_a_garbled_switch_byte_late_is_passed_over() -> None:
     relay = FakeRelay(switched=GARBLED_SWITCH)
+    flashed_identity(relay, 0)
     boot = stm32boot.relay_bootloader(relay)
     relay.late(GARBLED_SWITCH)
     assert stm32boot.run(boot, "id", None, go=True)
@@ -337,3 +345,98 @@ def test_the_relay_writes(tmp_path: Path) -> None:
     assert stm32boot.run(stm32boot.relay_bootloader(relay), "write", image, go=True)
     assert flashed(relay) == IMAGE
     assert relay.started == FLASH
+
+
+def broken_off(command: bytes) -> FakeBootloader:
+    """A synced bootloader left partway through `command`, its answers so far lost."""
+    fake = FakeBootloader()
+    Bootloader(fake).connect()
+    fake.write(command)
+    fake.reset_input_buffer()
+    return fake
+
+
+WRITE = bytes([stm32boot.WRITE_MEMORY, stm32boot.WRITE_MEMORY ^ 0xFF])
+WRITE_AT = WRITE + stm32boot.address_frame(FLASH + stm32boot.CHUNK)
+WHOLE_WRITE = WRITE_AT + stm32boot.write_frame(IMAGE[: stm32boot.CHUNK])
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        b"",
+        WRITE[:1],
+        WRITE,
+        WRITE_AT[:-2],
+        WRITE_AT,
+        WHOLE_WRITE[: len(WRITE_AT) + 1],
+        WHOLE_WRITE[:-1],
+        WHOLE_WRITE,
+    ],
+    ids=["none", "code", "command", "address", "addressed", "count", "data", "whole"],
+)
+def test_a_write_broken_off_anywhere_is_ended_and_the_image_written(command: bytes) -> None:
+    fake = broken_off(command)
+    boot = Bootloader(fake)
+    boot.connect()
+    assert boot.product_id() == PRODUCT_ID
+    boot.flash(IMAGE)
+    assert flashed(fake) == IMAGE
+
+
+def in_bootloader(switched: bool) -> FakeRelay:
+    """A relay whose board a run left in its bootloader; `switched` as that run left it, else
+    started anew."""
+    relay = FakeRelay()
+    relay.breaks = int(switched)
+    return relay
+
+
+@pytest.mark.parametrize("setting", list(stm32boot.RelaySetting))
+def test_a_resume_sends_no_knock_and_breaks_only_an_unswitched_relay(
+    setting: stm32boot.RelaySetting, tmp_path: Path
+) -> None:
+    image = tmp_path / "oncore-fw.bin"
+    image.write_bytes(IMAGE)
+    relay = in_bootloader(setting is stm32boot.RelaySetting.SWITCHED)
+    boot = stm32boot.relay_bootloader(relay, setting)
+    assert relay.before_switch == b""
+    assert relay.breaks == 1
+    assert stm32boot.run(boot, "write", image, go=True)
+    assert relay.settings_at_sync == (stm32boot.RELAY_BAUD, serial.PARITY_EVEN)
+    assert flashed(relay) == IMAGE
+    assert relay.started == FLASH
+
+
+@pytest.mark.parametrize("action", ["id", "build"])
+def test_a_board_with_no_firmware_is_kept_in_its_bootloader(action: str) -> None:
+    relay = in_bootloader(switched=True)
+    flashed_identity(relay, IMAGE_BYTES)
+    boot = stm32boot.relay_bootloader(relay, stm32boot.RelaySetting.SWITCHED)
+    with pytest.raises(BootloaderError, match="no firmware"):
+        stm32boot.run(boot, action, None, go=True)
+    assert relay.started is None
+
+
+def test_a_url_opens_with_its_settings() -> None:
+    with stm32boot.open_port("loop://", stm32boot.RELAY_BAUD, serial.PARITY_EVEN) as port:
+        assert (port.baudrate, port.parity) == (stm32boot.RELAY_BAUD, serial.PARITY_EVEN)
+        assert port.timeout == stm32boot.READ_TIMEOUT_S
+
+
+def test_resume_is_refused_without_the_relay(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.argv", ["stm32boot.py", "id", "--resume", "switched", "loop://"])
+    with pytest.raises(SystemExit):
+        stm32boot.main()
+
+
+def test_a_lost_link_says_how_to_go_back(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def refused(*_: object, **__: object) -> serial.Serial:
+        raise serial.SerialException("connection failed")
+
+    monkeypatch.setattr(stm32boot, "open_port", refused)
+    monkeypatch.setattr("sys.argv", ["stm32boot.py", "id", "--relay", "rfc2217://localhost:1"])
+    assert stm32boot.main() == 1
+    assert "--resume switched" in capsys.readouterr().err

@@ -69,17 +69,32 @@ empty at power-on and the part starts its ROM bootloader.  For parts
   9600 --framing 8N1 --then-baud 19200 --then-framing 8E1`, DEVICE the
   instrument's port: 22 zeros (the board's longest command, so a
   command the frozen instrument had begun ends before the knock), the
-  knock and its echo at 9600 8N1, a 20 ms break (timed with the break
+  knock and its echo at 9600 8N1, a 50 ms break (timed with the break
   condition: pyserial's `send_break` holds at least 0.25 s on Linux)
-  that switches the relay and the port to 19200 8E1, 30 ms for the
+  that switches the relay and the port to 19200 8E1, 0.25 s for the
   relay's switch byte (often garbled) to arrive and be discarded, the
   bootloader at that rate, always Go
   (the board's power stays on), and a last break that resets the
   instrument.  On any error it stops with the instrument still frozen
-  and the board in its bootloader.  A write that fails leaves the
-  vector table erased: power-cycled, the board starts its ROM
-  bootloader, which the knock does not reach (SWD).  A 110 KB image
-  in a Z3801A: 2 min 46 s, Go and the reset included.
+  and the board in its bootloader, and says how to go back.  A 110 KB
+  image in a Z3801A: 2 min 46 s, Go and the reset included.
+- `--resume SETTING`, with `--relay`, goes back after a run that broke
+  off, with no knock, and starts the action over.  SETTING is the
+  relay's setting now: `switched` once the broken-off run printed
+  `relay switched`; `unswitched` if `smartclock-cli passthrough` was
+  started anew since, or the relay was never switched.  Only
+  `unswitched` sends a break first: a break to a switched relay resets
+  the instrument.  It ends a command the bootloader was left partway
+  through.  Use it with `write`: with no vector table in flash, `id` and
+  `build` refuse Go, and the board stays in its bootloader.  The power must have stayed on: a write that breaks off
+  leaves the vector table erased, and power-cycled, the board starts
+  its ROM bootloader with the module running, which may answer only
+  over SWD (PLAN.md, "Bootloader re-entry").
+- DEVICE is a local port or a pyserial URL: `rfc2217://HOST:PORT` for a
+  port behind ser2net, with `?ign_set_control` for a server that does
+  not answer control requests.
+
+Not checked on hardware: `--resume`, and a break through a network port.
 
 An update: `uv run python stm32boot.py write --knock --go DEVICE
 oncore-fw.bin`.  Its build: `uv run python stm32boot.py build --knock --go DEVICE`.

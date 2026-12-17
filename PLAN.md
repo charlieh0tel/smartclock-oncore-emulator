@@ -279,6 +279,8 @@ the MCU's defaults are not the Oncore's:
   send it 0x7F, hence the module held in reset; a blank or
   bootloader-mode part with the module running may answer only over
   SWD.
+  A flash through a SmartClock's relay that breaks off is taken up
+  again with `stm32boot.py --resume` while the power stays on.
 - **PA15** shares TSSOP20 pin 19 with PA14-BOOT0/SWCLK on the STM32C091
   and is never driven.
 - **RAM:** UBX messages such as NAV-SAT (8 + 12 bytes per satellite)
