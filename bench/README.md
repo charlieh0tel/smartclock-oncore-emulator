@@ -98,10 +98,17 @@ empty at power-on and the part starts its ROM bootloader.  For parts
   port behind ser2net, with `?ign_set_control` for a server that does
   not answer control requests.
 
-Not checked on hardware: `--resume`, a break through a network port,
-whether a network server closing its port resets the instrument, and the
-bootloader's rate holding through the instrument's 9600 baud commands
-after that.
+Checked on a jig (board 0004, 2026-12-17): a `write` cut off at 57 % of
+a 110 KB image, then `@@Cj` frames at 9600 8N1 to the bootloader, then
+`write --go` with no knock.  The bootloader held its rate, took the end
+of its broken-off command, and the image was written, verified and
+started.  Not checked on hardware: `--relay` and `--resume`, a break
+through a network port, and whether a network server closing its port
+resets the instrument.
+
+After the relay's reset, in smartclock's emulator: a Z3816A with the
+board silent took over a minute to answer SCPI, and its time code runs
+again, so it answers nothing until `:PTIMe:TCODe:CONTinuous OFF`.
 
 An update: `uv run python stm32boot.py write --knock --go DEVICE
 oncore-fw.bin`.  Its build: `uv run python stm32boot.py build --knock --go DEVICE`.
