@@ -248,11 +248,13 @@ mod tests {
     use smartclock_gps::oncore;
     use smartclock_gps::oncore::AG_MASK_ANGLE;
     use smartclock_gps::oncore::BA_POSITION_STATUS;
+    use smartclock_gps::oncore::CF_SET_TO_DEFAULTS;
     use smartclock_gps::oncore::CG_FIX_MODE;
     use smartclock_gps::oncore::EA_POSITION_STATUS;
     use smartclock_gps::oncore::EN_TIME_RAIM;
     use smartclock_gps::oncore::MAX_COMMAND;
     use smartclock_gps::oncore::MessageId;
+    use smartclock_gps::oncore::TA_DCXO;
     use smartclock_gps::units;
     use smartclock_gps::units::Milliseconds;
 
@@ -261,13 +263,19 @@ mod tests {
     use crate::identity::Identities;
     use crate::module::ModuleRequest;
 
-    /// The frames' IDs sent.
+    /// The frames sent.
     #[derive(Default)]
-    struct Frames(Vec<[u8; 2]>);
+    struct Frames(Vec<Vec<u8>>);
+
+    impl Frames {
+        fn ids(&self) -> Vec<[u8; 2]> {
+            self.0.iter().map(|frame| [frame[2], frame[3]]).collect()
+        }
+    }
 
     impl Output for Frames {
         fn send(&mut self, frame: &[u8]) {
-            self.0.push([frame[2], frame[3]]);
+            self.0.push(frame.to_vec());
         }
     }
 
@@ -277,6 +285,24 @@ mod tests {
     const FIXING: u8 = 1;
     const MASK_DEGREES: u8 = 15;
     const NOW: Milliseconds<u64> = Milliseconds(0);
+
+    /// `@@Ta`'s data (`docs/oncore-messages.md`, "`@@Ta`, the 58503B's
+    /// DCXO"): the query, a VP's record at power-up, and one set.
+    const DCXO_LENGTH: usize = 5;
+    const DCXO_QUERY: [u8; DCXO_LENGTH] = [0xff; DCXO_LENGTH];
+    const DCXO_POWER_UP: [u8; DCXO_LENGTH] = dcxo(20_625, 0x67, 350);
+    const OFFS: u16 = 0x501b;
+    const WARP: u8 = 0x50;
+    const STEP: u16 = 0x00b9;
+    const DCXO_SET: [u8; DCXO_LENGTH] = dcxo(OFFS, WARP, STEP);
+    /// A VP takes Offs and Step below the first, Warp below the second.
+    const WORD_LIMIT: u16 = 0x8000;
+    const WARP_LIMIT: u8 = 0xd8;
+
+    const fn dcxo(offs: u16, warp: u8, step: u16) -> [u8; DCXO_LENGTH] {
+        let ([a, b], [c, d]) = (offs.to_be_bytes(), step.to_be_bytes());
+        [a, b, warp, c, d]
+    }
 
     fn frame(id: MessageId, data: &[u8]) -> Vec<u8> {
         let mut b = [0; MAX_COMMAND];
@@ -288,12 +314,19 @@ mod tests {
         Box::new(Emulator::new(Identities::VP, Configuration::FACTORY, ReceiverControl::Commanded))
     }
 
+    /// What `e` sends at once for the command.
+    fn answers(e: &mut Emulator, id: MessageId, data: &[u8]) -> Vec<Vec<u8>> {
+        let mut out = Frames::default();
+        e.command(&frame(id, data), NOW, &mut out, &mut |_| {});
+        out.0
+    }
+
     #[test]
     fn a_command_answered_and_the_module_asked() {
         let mut e = emulator();
         let (mut out, mut requests) = (Frames::default(), Vec::new());
         e.command(&frame(AG_MASK_ANGLE, &[MASK_DEGREES]), NOW, &mut out, &mut |r| requests.push(r));
-        assert_eq!(out.0, [AG_MASK_ANGLE.bytes()]);
+        assert_eq!(out.ids(), [AG_MASK_ANGLE.bytes()]);
         assert_eq!(requests, [ModuleRequest::MaskAngle(units::Degrees(MASK_DEGREES))]);
     }
 
@@ -305,7 +338,7 @@ mod tests {
         e.command(&commands, NOW, &mut out, &mut |r| requests.push(r));
         out.0.clear();
         e.silent_second(NOW, &mut out, &mut |r| requests.push(r));
-        assert_eq!(out.0, [BA_POSITION_STATUS.bytes()]);
+        assert_eq!(out.ids(), [BA_POSITION_STATUS.bytes()]);
         assert!(requests.is_empty());
         assert!(!e.background());
     }
@@ -334,9 +367,9 @@ mod tests {
         assert!(out.0.is_empty());
         e.silent_second(NOW, &mut out, &mut |_| {});
         assert!(
-            out.0.contains(&EA_POSITION_STATUS.bytes()) && out.0.contains(&EN_TIME_RAIM.bytes()),
+            out.ids().contains(&EA_POSITION_STATUS.bytes()) && out.ids().contains(&EN_TIME_RAIM.bytes()),
             "{:?}",
-            out.0
+            out.ids()
         );
         assert_eq!(e.receiver.channels, VP_EIGHT.model().channels());
     }
@@ -357,5 +390,52 @@ mod tests {
         assert_eq!((six, e.receiver.channels), (VP_SIX.model().channels(), VP_EIGHT.model().channels()));
         e.start(Identities::VP, Configuration::FACTORY, ReceiverControl::Commanded);
         assert_eq!(e.receiver.channels, six);
+    }
+
+    #[test]
+    fn a_vp_s_dcxo_record_starts_at_its_default_six_channels_or_eight() {
+        let mut e = emulator();
+        assert_eq!(answers(&mut e, TA_DCXO, &DCXO_QUERY), [frame(TA_DCXO, &DCXO_POWER_UP)]);
+        answers(&mut e, EA_POSITION_STATUS, &[EVERY_SECOND]);
+        assert_eq!(e.receiver.channels, VP_EIGHT.model().channels());
+        assert_eq!(answers(&mut e, TA_DCXO, &DCXO_QUERY), [frame(TA_DCXO, &DCXO_POWER_UP)]);
+    }
+
+    #[test]
+    fn a_dcxo_record_in_range_is_kept() {
+        let mut e = emulator();
+        for set in [DCXO_SET, dcxo(WORD_LIMIT - 1, WARP_LIMIT - 1, WORD_LIMIT - 1)] {
+            assert_eq!(answers(&mut e, TA_DCXO, &set), [frame(TA_DCXO, &set)]);
+            assert_eq!(answers(&mut e, TA_DCXO, &DCXO_QUERY), [frame(TA_DCXO, &set)]);
+        }
+    }
+
+    #[test]
+    fn a_dcxo_record_out_of_range_is_answered_with_the_one_held() {
+        let mut e = emulator();
+        answers(&mut e, TA_DCXO, &DCXO_SET);
+        for past in [dcxo(WORD_LIMIT, WARP, STEP), dcxo(OFFS, WARP_LIMIT, STEP), dcxo(OFFS, WARP, WORD_LIMIT)]
+        {
+            assert_eq!(answers(&mut e, TA_DCXO, &past), [frame(TA_DCXO, &DCXO_SET)], "{past:02x?}");
+            assert_eq!(answers(&mut e, TA_DCXO, &DCXO_QUERY), [frame(TA_DCXO, &DCXO_SET)], "{past:02x?}");
+        }
+    }
+
+    #[test]
+    fn cf_puts_the_dcxo_record_back() {
+        let mut e = emulator();
+        answers(&mut e, TA_DCXO, &DCXO_SET);
+        answers(&mut e, CF_SET_TO_DEFAULTS, &[]);
+        assert_eq!(answers(&mut e, TA_DCXO, &DCXO_QUERY), [frame(TA_DCXO, &DCXO_POWER_UP)]);
+    }
+
+    #[test]
+    fn a_ut_plus_does_not_answer_ta() {
+        let mut e =
+            Box::new(Emulator::new(Identities::UT_PLUS, Configuration::FACTORY, ReceiverControl::Commanded));
+        for data in [DCXO_QUERY, DCXO_SET] {
+            assert!(answers(&mut e, TA_DCXO, &data).is_empty(), "{data:02x?}");
+        }
+        assert_eq!(answers(&mut e, AG_MASK_ANGLE, &[MASK_DEGREES]), [frame(AG_MASK_ANGLE, &[MASK_DEGREES])]);
     }
 }

@@ -434,10 +434,10 @@ must run with those images, so the tests check against them too.
 - **`oncore-core`:** the translation, `no_std` with no allocation,
   tested on the host with `cargo test`.  Oncore binary framing, the
   message IDs and the deframer come from smartclock's `smartclock-gps`
-  (its `oncore` module), a git dependency on its `main` branch, the
+  (its `oncore` module), a git dependency the manifests pin, the
   first step of moving the engine there (the engine models after its
   PR 3).  UBX framing and decoding come from smartclock's
-  `smartclock-gps-ublox`, on the same branch: a `Streamer` gives whole
+  `smartclock-gps-ublox`, at the same pin: a `Streamer` gives whole
   messages up to NAV-PVT's 92 bytes, NAV-SAT and RXM-RAWX a header and
   a block at a time, taken only once their checksum holds, and
   `Message::parse` and `subframe` decode every field, floats as their
