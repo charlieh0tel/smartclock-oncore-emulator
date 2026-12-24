@@ -621,6 +621,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "gps-types"
+version = "0.2.0"
+source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "hash32"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -752,17 +760,18 @@ dependencies = [
  "oncore-core",
  "smartclock-gps",
  "smartclock-gps-ublox",
- "smartclock-ubx",
+ "ublox-ubx",
 ]
 
 [[package]]
 name = "oncore-core"
 version = "0.1.0"
 dependencies = [
+ "gps-types",
  "libm",
  "smartclock-gps",
  "smartclock-gps-ublox",
- "smartclock-ubx",
+ "ublox-ubx",
 ]
 
 [[package]]
@@ -785,8 +794,8 @@ dependencies = [
  "portable-atomic",
  "smartclock-gps",
  "smartclock-gps-ublox",
- "smartclock-ubx",
  "static_cell",
+ "ublox-ubx",
 ]
 
 [[package]]
@@ -944,27 +953,20 @@ checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
 
 [[package]]
 name = "smartclock-gps"
-version = "1.11.3"
-source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.3#865ce0fa59552d407bf5c067e50d60c86896b337"
+version = "1.11.4"
+source = "git+https://github.com/charlieh0tel/smartclock?rev=d5928a78379ae6e9c39b710d76a650b3ef7d2488#d5928a78379ae6e9c39b710d76a650b3ef7d2488"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "smartclock-gps-ublox"
-version = "1.11.3"
-source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.3#865ce0fa59552d407bf5c067e50d60c86896b337"
+version = "1.11.4"
+source = "git+https://github.com/charlieh0tel/smartclock?rev=d5928a78379ae6e9c39b710d76a650b3ef7d2488#d5928a78379ae6e9c39b710d76a650b3ef7d2488"
 dependencies = [
+ "gps-types",
  "smartclock-gps",
- "smartclock-ubx",
-]
-
-[[package]]
-name = "smartclock-ubx"
-version = "1.11.3"
-source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.3#865ce0fa59552d407bf5c067e50d60c86896b337"
-dependencies = [
- "thiserror",
+ "ublox-ubx",
 ]
 
 [[package]]
@@ -1146,6 +1148,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 1.0.109",
+]
+
+[[package]]
+name = "ublox-ubx"
+version = "0.2.0"
+source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+dependencies = [
+ "gps-types",
+ "thiserror",
 ]
 
 [[package]]

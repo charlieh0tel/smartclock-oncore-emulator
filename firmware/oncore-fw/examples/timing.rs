@@ -44,8 +44,8 @@ use smartclock_gps::oncore::CG_FIX_MODE;
 use smartclock_gps::oncore::MAX_COMMAND;
 use smartclock_gps::oncore::MessageId;
 use smartclock_gps::units::Milliseconds;
-use smartclock_ubx::message::NAV_EOE;
 use static_cell::ConstStaticCell;
+use ublox_ubx::message::NAV_EOE;
 
 /// The trace's first epochs, cut by `build.rs`.
 const TRACE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/timing.ubx"));

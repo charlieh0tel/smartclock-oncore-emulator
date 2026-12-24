@@ -1,6 +1,6 @@
 //! The GPS L1 C/A navigation message, from the module's RXM-SFRBX
 //! subframes (IS-GPS-200N, `third_party/gps.gov/`), decoded by
-//! smartclock-gps-ublox's `subframe`: each satellite's alert and
+//! ublox-ubx's `subframe`: each satellite's alert and
 //! anti-spoof flags (HOW, 20.3.3.2), URA index and health (subframe 1,
 //! 20.3.3.3.1.3-4), the ephemeris and clock (subframes 1 to 3,
 //! 20.3.3.3-4) for pseudorange corrections, and the almanac (subframes 4
@@ -13,16 +13,16 @@ use libm::atan2;
 
 use libm::sqrt;
 
-use smartclock_ubx::subframe;
-use smartclock_ubx::subframe::Body;
-use smartclock_ubx::subframe::IonosphereUtc;
-use smartclock_ubx::subframe::Scaled;
-use smartclock_ubx::subframe::Subframe;
-use smartclock_ubx::subframe::Subframe1;
-use smartclock_ubx::subframe::Subframe2;
-use smartclock_ubx::subframe::Subframe3;
-use smartclock_ubx::subframe::Words;
-use smartclock_ubx::subframe::unit;
+use ublox_ubx::subframe;
+use ublox_ubx::subframe::Body;
+use ublox_ubx::subframe::IonosphereUtc;
+use ublox_ubx::subframe::Scaled;
+use ublox_ubx::subframe::Subframe;
+use ublox_ubx::subframe::Subframe1;
+use ublox_ubx::subframe::Subframe2;
+use ublox_ubx::subframe::Subframe3;
+use ublox_ubx::subframe::Words;
+use ublox_ubx::subframe::unit;
 
 use crate::civil::SECONDS_PER_HOUR;
 use crate::sky::PRNS;
@@ -527,10 +527,10 @@ impl Nav {
 
 #[cfg(test)]
 mod tests {
-    use smartclock_ubx::subframe;
-    use smartclock_ubx::subframe::Scaled;
-    use smartclock_ubx::subframe::WORDS;
-    use smartclock_ubx::subframe::Words;
+    use ublox_ubx::subframe;
+    use ublox_ubx::subframe::Scaled;
+    use ublox_ubx::subframe::WORDS;
+    use ublox_ubx::subframe::Words;
 
     use super::ALMANAC_I_REFERENCE;
     use super::Almanac;

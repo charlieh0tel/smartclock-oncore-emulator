@@ -63,8 +63,6 @@ use oncore_core::identity::Identities;
 use oncore_core::identity::IdentityStore;
 use oncore_core::units::Baud;
 use record_script::Recorder;
-use smartclock_ubx::frame::Event as UbxEvent;
-use smartclock_ubx::message::NAV_EOE;
 use tokio::io::AsyncRead;
 use tokio::io::AsyncReadExt;
 use tokio::io::AsyncWrite;
@@ -73,6 +71,8 @@ use tokio::net::TcpStream;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 use tokio_serial::SerialPortBuilderExt;
+use ublox_ubx::frame::Event as UbxEvent;
+use ublox_ubx::message::NAV_EOE;
 
 /// `--model`'s names: the VP (six channels, eight from the first `@@Ea`),
 /// as the board's default build, the six-channel VP alone or the UT Plus,

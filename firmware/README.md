@@ -4,7 +4,7 @@ Rust on Embassy.  `PLAN.md` has the design.
 
 - `oncore-core`: the emulated Oncore, `no_std`: the record that
   smartclock-gps's Oncore engine answers from, built from the module's
-  UBX as smartclock-gps-ublox decodes it; the module's set-up, channel
+  UBX as ublox-ubx decodes it; the module's set-up, channel
   selection, Time RAIM, the GPS almanac and ephemeris, pseudorange
   corrections and the magnetic model.
 - `oncore-app`: the emulator running between the module and the

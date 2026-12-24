@@ -66,8 +66,8 @@ mod tests {
     use smartclock_gps::oncore;
     use smartclock_gps::oncore::BB_VISIBLE_SATELLITES;
     use smartclock_gps::oncore::CJ_RECEIVER_ID;
-    use smartclock_ubx::frame::encode;
-    use smartclock_ubx::message::NAV_EOE;
+    use ublox_ubx::frame::encode;
+    use ublox_ubx::message::NAV_EOE;
 
     use super::Recorder;
 

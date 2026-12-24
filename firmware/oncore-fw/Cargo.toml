@@ -79,11 +79,11 @@ panic = "abort"
 opt-level = "s"
 
 [dev-dependencies]
-smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3" }
-smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3" }
-smartclock-ubx = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3" }
+smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", rev = "d5928a78379ae6e9c39b710d76a650b3ef7d2488" }
+smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", rev = "d5928a78379ae6e9c39b710d76a650b3ef7d2488" }
+ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0" }
 
 [build-dependencies]
-smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3", version = "1.11.3" }
-smartclock-ubx = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3", version = "1.11.3" }
+smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", rev = "d5928a78379ae6e9c39b710d76a650b3ef7d2488", version = "1.11.4" }
+ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
 

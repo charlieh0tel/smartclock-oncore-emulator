@@ -13,8 +13,8 @@ use std::time::UNIX_EPOCH;
 
 use civil::UnixSeconds;
 use civil::civil_from_days;
-use smartclock_ubx::frame::Deframer;
-use smartclock_ubx::message::NAV_EOE;
+use ublox_ubx::frame::Deframer;
+use ublox_ubx::message::NAV_EOE;
 
 /// The engine's calendar arithmetic, from its source rather than through
 /// a build dependency on `oncore-core`.
