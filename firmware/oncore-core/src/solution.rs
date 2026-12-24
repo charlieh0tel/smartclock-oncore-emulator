@@ -23,7 +23,7 @@ use crate::units::Seconds;
 use crate::units::TENTHS_PER_UNIT;
 use crate::vector::AXES;
 use crate::wmm;
-use smartclock_ubx::nav::FixType;
+use ublox_ubx::nav::FixType;
 
 /// The least-squares matrix's upper triangle, east, north, up and time.
 pub(crate) const MATRIX_ELEMENTS: usize = triangular(UNKNOWNS);

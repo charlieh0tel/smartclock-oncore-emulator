@@ -1,5 +1,5 @@
 //! What the engine takes from the module's UBX messages, framed and
-//! decoded by smartclock-gps-ublox (u-blox 8 receiver description
+//! decoded by ublox-ubx (u-blox 8 receiver description
 //! UBX-13003221 R28): NAV-TIMEGPS (p. 397) for GPS time and leap seconds,
 //! NAV-PVT (p. 375) for the fix and velocity, NAV-DOP (p. 361),
 //! NAV-POSECEF (p. 374), NAV-CLOCK (p. 359), NAV-TIMELS (p. 398) for a
@@ -13,26 +13,26 @@
 
 use smartclock_gps_ublox::record::MonHwRecord;
 use smartclock_gps_ublox::record::NavPvtRecord;
-use smartclock_ubx::frame::Block;
-use smartclock_ubx::frame::Event;
-use smartclock_ubx::frame::Header;
-use smartclock_ubx::frame::MessageId;
-use smartclock_ubx::frame::Streamer;
-use smartclock_ubx::message::LONGEST_PART;
-use smartclock_ubx::message::MESSAGES;
-use smartclock_ubx::message::Message;
-use smartclock_ubx::message::NAV_SAT;
-use smartclock_ubx::message::Part;
-use smartclock_ubx::message::PayloadLength;
-use smartclock_ubx::message::RXM_RAWX;
-use smartclock_ubx::message::SYSTEM_GPS;
-use smartclock_ubx::nav::FixType;
-use smartclock_ubx::nav::NavClock;
-use smartclock_ubx::nav::NavPvt;
-use smartclock_ubx::nav::NavTimeGps;
-use smartclock_ubx::nav::NavTimeLs;
-use smartclock_ubx::rxm::Measurement;
-use smartclock_ubx::rxm::RxmSfrbx;
+use ublox_ubx::frame::Block;
+use ublox_ubx::frame::Event;
+use ublox_ubx::frame::Header;
+use ublox_ubx::frame::MessageId;
+use ublox_ubx::frame::Streamer;
+use ublox_ubx::message::LONGEST_PART;
+use ublox_ubx::message::MESSAGES;
+use ublox_ubx::message::Message;
+use ublox_ubx::message::NAV_SAT;
+use ublox_ubx::message::Part;
+use ublox_ubx::message::PayloadLength;
+use ublox_ubx::message::RXM_RAWX;
+use ublox_ubx::message::SYSTEM_GPS;
+use ublox_ubx::nav::FixType;
+use ublox_ubx::nav::NavClock;
+use ublox_ubx::nav::NavPvt;
+use ublox_ubx::nav::NavTimeGps;
+use ublox_ubx::nav::NavTimeLs;
+use ublox_ubx::rxm::Measurement;
+use ublox_ubx::rxm::RxmSfrbx;
 
 use crate::civil::SECONDS_PER_DAY;
 use crate::module::Module;
@@ -560,23 +560,23 @@ impl Whole {
 
 #[cfg(test)]
 mod tests {
+    use gps_types::units::Milliseconds;
     use smartclock_gps::engine::identity::VP_SIX;
     use smartclock_gps::record::Antenna;
     use smartclock_gps::record::ReceiverMode;
-    use smartclock_ubx::frame::MessageId;
-    use smartclock_ubx::frame::OVERHEAD;
-    use smartclock_ubx::frame::encode;
-    use smartclock_ubx::message::MON_HW;
-    use smartclock_ubx::message::NAV_EOE;
-    use smartclock_ubx::message::NAV_PVT;
-    use smartclock_ubx::message::NAV_SAT;
-    use smartclock_ubx::message::NAV_TIMEGPS;
-    use smartclock_ubx::message::RXM_RAWX;
-    use smartclock_ubx::message::RXM_SFRBX;
-    use smartclock_ubx::message::TIM_TP;
-    use smartclock_ubx::nav::NavTimeGps;
-    use smartclock_ubx::nav::NavTimeLs;
-    use smartclock_ubx::units::Milliseconds;
+    use ublox_ubx::frame::MessageId;
+    use ublox_ubx::frame::OVERHEAD;
+    use ublox_ubx::frame::encode;
+    use ublox_ubx::message::MON_HW;
+    use ublox_ubx::message::NAV_EOE;
+    use ublox_ubx::message::NAV_PVT;
+    use ublox_ubx::message::NAV_SAT;
+    use ublox_ubx::message::NAV_TIMEGPS;
+    use ublox_ubx::message::RXM_RAWX;
+    use ublox_ubx::message::RXM_SFRBX;
+    use ublox_ubx::message::TIM_TP;
+    use ublox_ubx::nav::NavTimeGps;
+    use ublox_ubx::nav::NavTimeLs;
 
     use super::GPS;
     use super::Gnss;
@@ -608,8 +608,8 @@ mod tests {
     use crate::units::Degrees;
     use crate::units::Hertz;
     use crate::wire::UbxWriter;
-    use smartclock_ubx::message::SYSTEM_GALILEO;
-    use smartclock_ubx::message::SYSTEM_GLONASS;
+    use ublox_ubx::message::SYSTEM_GALILEO;
+    use ublox_ubx::message::SYSTEM_GLONASS;
 
     /// Payload lengths, bytes (UBX-13003221 R28): NAV-TIMEGPS, NAV-PVT,
     /// NAV-EOE, MON-HW and TIM-TP; NAV-SAT's header and blocks,
@@ -705,13 +705,13 @@ mod tests {
     fn decoded_time_gps(tow_ms: u32, fraction_ns: i32, week_valid: bool) -> NavTimeGps {
         NavTimeGps {
             time_of_week: Milliseconds(tow_ms),
-            fraction: smartclock_ubx::units::Nanoseconds(fraction_ns),
+            fraction: gps_types::units::Nanoseconds(fraction_ns),
             week_number: ROUND_WEEK,
-            gps_less_utc: smartclock_ubx::units::Seconds(LEAP_SECONDS.get()),
+            gps_less_utc: gps_types::units::Seconds(LEAP_SECONDS.get()),
             time_of_week_valid: true,
             week_valid,
             leap_seconds_valid: true,
-            accuracy: smartclock_ubx::units::Nanoseconds(0),
+            accuracy: gps_types::units::Nanoseconds(0),
         }
     }
 
@@ -910,10 +910,10 @@ mod tests {
         NavTimeLs {
             time_of_week: Milliseconds(0),
             count_source: SOURCE_GPS,
-            current: smartclock_ubx::units::Seconds(LEAP_2016_BEFORE.get()),
+            current: gps_types::units::Seconds(LEAP_2016_BEFORE.get()),
             change_source: SOURCE_GPS,
             change: change.get(),
-            until: smartclock_ubx::units::Seconds(seconds_to_event.get()),
+            until: gps_types::units::Seconds(seconds_to_event.get()),
             event_week: LEAP_2016_WEEK,
             event_day: LEAP_2016_DAY,
             count_valid: true,

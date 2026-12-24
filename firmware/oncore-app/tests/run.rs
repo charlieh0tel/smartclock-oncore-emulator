@@ -50,16 +50,16 @@ use smartclock_gps::oncore::MessageId;
 use smartclock_gps::oncore::OVERHEAD;
 use smartclock_gps::oncore::encode;
 use smartclock_gps::oncore::response_length;
-use smartclock_ubx::frame;
-use smartclock_ubx::message::ACK_ACK;
-use smartclock_ubx::message::CFG_ANT;
-use smartclock_ubx::message::CFG_CFG;
-use smartclock_ubx::message::CFG_NAV5;
-use smartclock_ubx::message::CFG_PRT;
-use smartclock_ubx::message::CFG_TP5;
-use smartclock_ubx::message::NAV_EOE;
-use smartclock_ubx::message::PayloadLength;
-use smartclock_ubx::message::payload_length;
+use ublox_ubx::frame;
+use ublox_ubx::message::ACK_ACK;
+use ublox_ubx::message::CFG_ANT;
+use ublox_ubx::message::CFG_CFG;
+use ublox_ubx::message::CFG_NAV5;
+use ublox_ubx::message::CFG_PRT;
+use ublox_ubx::message::CFG_TP5;
+use ublox_ubx::message::NAV_EOE;
+use ublox_ubx::message::PayloadLength;
+use ublox_ubx::message::payload_length;
 
 /// The configuration messages the fake module has taken: class and ID,
 /// payload.

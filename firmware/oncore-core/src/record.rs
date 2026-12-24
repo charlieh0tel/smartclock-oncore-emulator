@@ -75,7 +75,7 @@ use crate::units::GpsSeconds;
 use crate::units::GpsWeek;
 use crate::units::Nanoseconds;
 use crate::units::TENTHS_PER_CIRCLE;
-use smartclock_ubx::nav::FixType;
+use ublox_ubx::nav::FixType;
 
 /// What [`fill`] fills: every field but the corrections' age, which
 /// NAV-PVT does not give; and the engine's settings the receiver, the
@@ -533,7 +533,7 @@ mod tests {
     use crate::units::Tenths;
     use crate::units::TimeOfWeek;
     use crate::vector::AXES;
-    use smartclock_ubx::nav::FixType;
+    use ublox_ubx::nav::FixType;
 
     /// The tests' GPS time.
     const GPS_TIME: DateTime = DateTime { year: 2026, month: 10, day: 27, hour: 1, minute: 2, second: 21 };

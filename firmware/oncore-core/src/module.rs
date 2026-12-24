@@ -2,7 +2,7 @@
 //! UBX configuration messages for the LEA-M8T (u-blox 8 receiver
 //! description UBX-13003221 R28: CFG-PRT p. 243, CFG-MSG p. 215, CFG-ANT
 //! p. 191, CFG-CFG p. 193, CFG-NAV5 p. 216, CFG-TP5 p. 270, CFG-TMODE2
-//! p. 266, MGA-INI-POS_LLH p. 329), each encoded by smartclock-ubx.
+//! p. 266, MGA-INI-POS_LLH p. 329), each encoded by ublox-ubx.
 //!
 //! Heights come from the Oncore as ellipsoid or MSL; the module takes
 //! ellipsoid heights for its position and MSL for its fixed altitude, so
@@ -17,6 +17,10 @@ use crate::units::GpsWeek;
 use crate::units::Microseconds;
 use crate::units::MilliArcSeconds;
 use crate::units::Nanoseconds;
+use gps_types::units::DecibelHertz;
+use gps_types::units::Milliseconds;
+use gps_types::units::Seconds;
+use gps_types::units::Tenths;
 use smartclock_gps::engine::settings::Application;
 use smartclock_gps::engine::settings::Height;
 use smartclock_gps::engine::settings::HeightKind;
@@ -24,75 +28,71 @@ use smartclock_gps::engine::settings::Location;
 use smartclock_gps::engine::settings::TimeBase;
 use smartclock_gps::record::ReceiverMode;
 use smartclock_gps::units;
-use smartclock_ubx::cfg::AntennaFlags;
-use smartclock_ubx::cfg::AntennaPins;
-use smartclock_ubx::cfg::AopConfig;
-use smartclock_ubx::cfg::CfgAnt;
-use smartclock_ubx::cfg::CfgCfg;
-use smartclock_ubx::cfg::CfgDat;
-use smartclock_ubx::cfg::CfgGnss;
-use smartclock_ubx::cfg::CfgMsg;
-use smartclock_ubx::cfg::CfgNav5;
-use smartclock_ubx::cfg::CfgNavx5;
-use smartclock_ubx::cfg::CfgPrt;
-use smartclock_ubx::cfg::CfgRate;
-use smartclock_ubx::cfg::CfgRxm;
-use smartclock_ubx::cfg::CfgTmode2;
-use smartclock_ubx::cfg::CfgTp5;
-use smartclock_ubx::cfg::ConfigSections;
-use smartclock_ubx::cfg::DeviceMask;
-use smartclock_ubx::cfg::DynamicModel;
-use smartclock_ubx::cfg::FixMode;
-use smartclock_ubx::cfg::GnssBlock;
-use smartclock_ubx::cfg::GnssFlags;
-use smartclock_ubx::cfg::LowPowerMode;
-use smartclock_ubx::cfg::Nav5Mask;
-use smartclock_ubx::cfg::Navx5Mask1;
-use smartclock_ubx::cfg::Navx5Mask2;
-use smartclock_ubx::cfg::PortFlags;
-use smartclock_ubx::cfg::Protocols;
-use smartclock_ubx::cfg::PulseFlags;
-use smartclock_ubx::cfg::TimeMode;
-use smartclock_ubx::cfg::TimeModeFlags;
-use smartclock_ubx::cfg::TimeReference;
-use smartclock_ubx::cfg::TxReady;
-use smartclock_ubx::cfg::UartMode;
-use smartclock_ubx::cfg::UtcStandard;
-use smartclock_ubx::cfg::cfg_gnss_length;
-use smartclock_ubx::frame::Encode;
-use smartclock_ubx::frame::MessageId;
-use smartclock_ubx::frame::OVERHEAD;
-use smartclock_ubx::message::MON_HW;
-use smartclock_ubx::message::NAV_CLOCK;
-use smartclock_ubx::message::NAV_DOP;
-use smartclock_ubx::message::NAV_EOE;
-use smartclock_ubx::message::NAV_POSECEF;
-use smartclock_ubx::message::NAV_PVT;
-use smartclock_ubx::message::NAV_SAT;
-use smartclock_ubx::message::NAV_TIMEGPS;
-use smartclock_ubx::message::NAV_TIMELS;
-use smartclock_ubx::message::RXM_RAWX;
-use smartclock_ubx::message::RXM_SFRBX;
-use smartclock_ubx::message::SYSTEM_BEIDOU;
-use smartclock_ubx::message::SYSTEM_GALILEO;
-use smartclock_ubx::message::SYSTEM_GLONASS;
-use smartclock_ubx::message::SYSTEM_GPS;
-use smartclock_ubx::message::SYSTEM_IMES;
-use smartclock_ubx::message::SYSTEM_QZSS;
-use smartclock_ubx::message::SYSTEM_SBAS;
-use smartclock_ubx::message::TIM_TP;
-use smartclock_ubx::mga::MgaIniPosLlh;
-use smartclock_ubx::units::CentimetersPerSecond;
-use smartclock_ubx::units::DecibelHertz;
-use smartclock_ubx::units::F32Bits;
-use smartclock_ubx::units::F64Bits;
-use smartclock_ubx::units::HundredNanodegrees;
-use smartclock_ubx::units::Meters;
-use smartclock_ubx::units::Millimeters;
-use smartclock_ubx::units::Milliseconds;
-use smartclock_ubx::units::Seconds;
-use smartclock_ubx::units::SquareCentimeters;
-use smartclock_ubx::units::Tenths;
+use ublox_ubx::cfg::AntennaFlags;
+use ublox_ubx::cfg::AntennaPins;
+use ublox_ubx::cfg::AopConfig;
+use ublox_ubx::cfg::CfgAnt;
+use ublox_ubx::cfg::CfgCfg;
+use ublox_ubx::cfg::CfgDat;
+use ublox_ubx::cfg::CfgGnss;
+use ublox_ubx::cfg::CfgMsg;
+use ublox_ubx::cfg::CfgNav5;
+use ublox_ubx::cfg::CfgNavx5;
+use ublox_ubx::cfg::CfgPrt;
+use ublox_ubx::cfg::CfgRate;
+use ublox_ubx::cfg::CfgRxm;
+use ublox_ubx::cfg::CfgTmode2;
+use ublox_ubx::cfg::CfgTp5;
+use ublox_ubx::cfg::ConfigSections;
+use ublox_ubx::cfg::DeviceMask;
+use ublox_ubx::cfg::DynamicModel;
+use ublox_ubx::cfg::FixMode;
+use ublox_ubx::cfg::GnssBlock;
+use ublox_ubx::cfg::GnssFlags;
+use ublox_ubx::cfg::LowPowerMode;
+use ublox_ubx::cfg::Nav5Mask;
+use ublox_ubx::cfg::Navx5Mask1;
+use ublox_ubx::cfg::Navx5Mask2;
+use ublox_ubx::cfg::PortFlags;
+use ublox_ubx::cfg::Protocols;
+use ublox_ubx::cfg::PulseFlags;
+use ublox_ubx::cfg::TimeMode;
+use ublox_ubx::cfg::TimeModeFlags;
+use ublox_ubx::cfg::TimeReference;
+use ublox_ubx::cfg::TxReady;
+use ublox_ubx::cfg::UartMode;
+use ublox_ubx::cfg::UtcStandard;
+use ublox_ubx::cfg::cfg_gnss_length;
+use ublox_ubx::frame::Encode;
+use ublox_ubx::frame::MessageId;
+use ublox_ubx::frame::OVERHEAD;
+use ublox_ubx::message::MON_HW;
+use ublox_ubx::message::NAV_CLOCK;
+use ublox_ubx::message::NAV_DOP;
+use ublox_ubx::message::NAV_EOE;
+use ublox_ubx::message::NAV_POSECEF;
+use ublox_ubx::message::NAV_PVT;
+use ublox_ubx::message::NAV_SAT;
+use ublox_ubx::message::NAV_TIMEGPS;
+use ublox_ubx::message::NAV_TIMELS;
+use ublox_ubx::message::RXM_RAWX;
+use ublox_ubx::message::RXM_SFRBX;
+use ublox_ubx::message::SYSTEM_BEIDOU;
+use ublox_ubx::message::SYSTEM_GALILEO;
+use ublox_ubx::message::SYSTEM_GLONASS;
+use ublox_ubx::message::SYSTEM_GPS;
+use ublox_ubx::message::SYSTEM_IMES;
+use ublox_ubx::message::SYSTEM_QZSS;
+use ublox_ubx::message::SYSTEM_SBAS;
+use ublox_ubx::message::TIM_TP;
+use ublox_ubx::mga::MgaIniPosLlh;
+use ublox_ubx::units::CentimetersPerSecond;
+use ublox_ubx::units::F32Bits;
+use ublox_ubx::units::F64Bits;
+use ublox_ubx::units::HundredNanodegrees;
+use ublox_ubx::units::Meters;
+use ublox_ubx::units::Millimeters;
+use ublox_ubx::units::SquareCentimeters;
 
 /// CFG-PRT: UART1 at [`MODULE_BAUD`], 8N1, UBX in and out.
 const PORT_UART1: u8 = 1;
@@ -116,7 +116,7 @@ const PULSE_LENGTH: Microseconds = Microseconds::new(200_000);
 
 /// CFG-TP5's antenna cable and RF group delays: none, both of the
 /// Oncore's delays going in the user delay.
-const NO_TP5_DELAY: smartclock_ubx::units::Nanoseconds<i16> = smartclock_ubx::units::Nanoseconds(0);
+const NO_TP5_DELAY: gps_types::units::Nanoseconds<i16> = gps_types::units::Nanoseconds(0);
 
 /// CFG-TP5 flags but `active` and the time grid.
 const TP5_FLAGS: PulseFlags = PulseFlags::LOCK_GNSS_FREQUENCY
@@ -242,7 +242,7 @@ const fn gnss_block(system: u8, reserved: u8, maximum: u8, flags: GnssFlags) -> 
     GnssBlock { system, reserved_tracking_channels: reserved, maximum_tracking_channels: maximum, flags }
 }
 
-/// IMES's L1, `sigCfgMask` 0x01, which smartclock-ubx does not name.
+/// IMES's L1, `sigCfgMask` 0x01, which ublox-ubx does not name.
 const IMES_L1: GnssFlags = GnssFlags::signals(0x01);
 
 /// CFG-GNSS's blocks: GPS only (PLAN.md, "Constellations"), with TIM
@@ -273,12 +273,11 @@ const SYSTEMS: CfgGnss<'static> = CfgGnss {
 const HOLD_ACCURACY: Millimeters<u32> = Millimeters(100);
 /// The accuracy given with an initial position: the reference asks for
 /// one within a degree (p. 17).
-const INITIAL_ACCURACY: smartclock_ubx::units::Centimeters<u32> =
-    smartclock_ubx::units::Centimeters(10_000_000);
+const INITIAL_ACCURACY: ublox_ubx::units::Centimeters<u32> = ublox_ubx::units::Centimeters(10_000_000);
 /// The variance given with a held altitude: 1 m^2.
 const ALTITUDE_VARIANCE: SquareCentimeters = SquareCentimeters(10_000);
 /// The fixed altitude with none held.
-const NO_FIXED_ALTITUDE: smartclock_ubx::units::Centimeters<i32> = smartclock_ubx::units::Centimeters(0);
+const NO_FIXED_ALTITUDE: ublox_ubx::units::Centimeters<i32> = ublox_ubx::units::Centimeters(0);
 
 /// The heights CFG-TMODE2's position, CFG-NAV5's fixed altitude and
 /// MGA-INI-POS_LLH's position take.
@@ -292,7 +291,7 @@ const TMODE2_OFF: CfgTmode2 = CfgTmode2 {
     flags: TimeModeFlags::NONE,
     ecef_x_or_latitude: 0,
     ecef_y_or_longitude: 0,
-    ecef_z_or_altitude: smartclock_ubx::units::Centimeters(0),
+    ecef_z_or_altitude: ublox_ubx::units::Centimeters(0),
     fixed_position_accuracy: Millimeters(0),
     survey_in_minimum_duration: Seconds(0),
     survey_in_accuracy_limit: Millimeters(0),
@@ -467,14 +466,14 @@ impl TimePulse {
         };
         let active = if self.on { PulseFlags::ACTIVE } else { PulseFlags::NONE };
         CfgTp5 {
-            time_pulse: smartclock_ubx::cfg::TimePulse::First,
+            time_pulse: ublox_ubx::cfg::TimePulse::First,
             antenna_cable_delay: NO_TP5_DELAY,
             rf_group_delay: NO_TP5_DELAY,
             frequency_period: PULSE_PERIOD.get(),
             frequency_period_locked: PULSE_PERIOD.get(),
             pulse_length_ratio: unlocked.get(),
             pulse_length_ratio_locked: PULSE_LENGTH.get(),
-            user_config_delay: smartclock_ubx::units::Nanoseconds(delay.get()),
+            user_config_delay: gps_types::units::Nanoseconds(delay.get()),
             flags: TP5_FLAGS.union(grid).union(active),
         }
     }
@@ -579,7 +578,7 @@ impl Module {
                 longitude: HundredNanodegrees(MilliArcSeconds::new(longitude.0).degrees_1e7().get()),
                 // Before the first fix, the height as given: the separation
                 // is well within the position's accuracy.
-                altitude: smartclock_ubx::units::Centimeters(
+                altitude: ublox_ubx::units::Centimeters(
                     self.height(height, MGA_INI_HEIGHT).unwrap_or(Centimeters::new(height.height.0)).get(),
                 ),
                 position_accuracy: INITIAL_ACCURACY,
@@ -614,7 +613,7 @@ impl Module {
             Some(h) => CfgNav5 {
                 mask,
                 fix_mode: FixMode::TwoD,
-                fixed_altitude: smartclock_ubx::units::Centimeters(self.height(h, NAV5_HEIGHT)?.get()),
+                fixed_altitude: ublox_ubx::units::Centimeters(self.height(h, NAV5_HEIGHT)?.get()),
                 fixed_altitude_variance: ALTITUDE_VARIANCE,
                 ..NAV5_SETUP
             },
@@ -640,8 +639,8 @@ const fn dynamic_model(a: Application) -> DynamicModel {
 
 /// CFG-NAV5's minElev, an I1, for a mask angle, its bits as given: the
 /// Oncore's mask angle is 0 to 89 degrees.
-const fn elevation(degrees: u8) -> smartclock_ubx::units::Degrees<i8> {
-    smartclock_ubx::units::Degrees(degrees.cast_signed())
+const fn elevation(degrees: u8) -> gps_types::units::Degrees<i8> {
+    gps_types::units::Degrees(degrees.cast_signed())
 }
 
 /// CFG-TMODE2: fixed mode at a position and its ellipsoid height, or
@@ -653,7 +652,7 @@ fn position_hold(hold: Option<(Location, Centimeters)>) -> CfgTmode2 {
             flags: TimeModeFlags::LLA,
             ecef_x_or_latitude: MilliArcSeconds::new(p.latitude.0).degrees_1e7().get(),
             ecef_y_or_longitude: MilliArcSeconds::new(p.longitude.0).degrees_1e7().get(),
-            ecef_z_or_altitude: smartclock_ubx::units::Centimeters(ellipsoid.get()),
+            ecef_z_or_altitude: ublox_ubx::units::Centimeters(ellipsoid.get()),
             fixed_position_accuracy: HOLD_ACCURACY,
             ..TMODE2_OFF
         },
@@ -663,28 +662,28 @@ fn position_hold(hold: Option<(Location, Centimeters)>) -> CfgTmode2 {
 
 #[cfg(test)]
 mod tests {
+    use gps_types::units::Seconds;
     use smartclock_gps::engine::Engine;
     use smartclock_gps::engine::Options;
     use smartclock_gps::engine::identity::VP_SIX;
     use smartclock_gps::record::ReceiverMode;
-    use smartclock_ubx::cfg::CfgNav5;
-    use smartclock_ubx::cfg::CfgTmode2;
-    use smartclock_ubx::cfg::CfgTp5;
-    use smartclock_ubx::cfg::FixMode;
-    use smartclock_ubx::cfg::Nav5Mask;
-    use smartclock_ubx::cfg::PulseFlags;
-    use smartclock_ubx::cfg::TMODE2_LENGTH;
-    use smartclock_ubx::cfg::TimeMode;
-    use smartclock_ubx::cfg::TimeModeFlags;
-    use smartclock_ubx::frame::Deframer;
-    use smartclock_ubx::frame::Encode;
-    use smartclock_ubx::frame::MessageId;
-    use smartclock_ubx::message::CFG_MSG;
-    use smartclock_ubx::message::CFG_TMODE2;
-    use smartclock_ubx::message::CFG_TP5;
-    use smartclock_ubx::message::Message;
-    use smartclock_ubx::units::Millimeters;
-    use smartclock_ubx::units::Seconds;
+    use ublox_ubx::cfg::CfgNav5;
+    use ublox_ubx::cfg::CfgTmode2;
+    use ublox_ubx::cfg::CfgTp5;
+    use ublox_ubx::cfg::FixMode;
+    use ublox_ubx::cfg::Nav5Mask;
+    use ublox_ubx::cfg::PulseFlags;
+    use ublox_ubx::cfg::TMODE2_LENGTH;
+    use ublox_ubx::cfg::TimeMode;
+    use ublox_ubx::cfg::TimeModeFlags;
+    use ublox_ubx::frame::Deframer;
+    use ublox_ubx::frame::Encode;
+    use ublox_ubx::frame::MessageId;
+    use ublox_ubx::message::CFG_MSG;
+    use ublox_ubx::message::CFG_TMODE2;
+    use ublox_ubx::message::CFG_TP5;
+    use ublox_ubx::message::Message;
+    use ublox_ubx::units::Millimeters;
 
     use super::ANTENNA_STEP;
     use super::Application;
@@ -757,7 +756,7 @@ mod tests {
         Location { latitude: GOLDEN_LATITUDE, longitude: GOLDEN_LONGITUDE, height: golden_height(kind) }
     }
 
-    /// The frames of the board's own encoder before smartclock-ubx's,
+    /// The frames of the board's own encoder before ublox-ubx's,
     /// but for three changes: CFG-CFG saves every section the document
     /// names, the set-up's CFG-NAV5 leaves drLim out of its mask, and a
     /// request's CFG-NAV5 gives the fields its mask leaves out the
@@ -954,7 +953,7 @@ mod tests {
         }
     }
 
-    /// A whole UBX message's ID and payload, framed by smartclock-ubx:
+    /// A whole UBX message's ID and payload, framed by ublox-ubx:
     /// one frame, its checksum good, ending at `m`'s last byte.
     fn unframe(m: &[u8]) -> (MessageId, Vec<u8>) {
         let mut deframer = Deframer::<REQUEST_BYTES>::new();
@@ -981,13 +980,13 @@ mod tests {
         out[..n].to_vec()
     }
 
-    /// CFG-TP5, decoded by smartclock-ubx.
+    /// CFG-TP5, decoded by ublox-ubx.
     fn tp5(p: &[u8]) -> CfgTp5 {
         let Some(Message::CfgTp5(tp5)) = Message::parse_payload(CFG_TP5, p) else { panic!("a CFG-TP5") };
         tp5
     }
 
-    /// CFG-TMODE2, decoded by smartclock-ubx.
+    /// CFG-TMODE2, decoded by ublox-ubx.
     fn tmode2(p: &[u8]) -> CfgTmode2 {
         let Some(Message::CfgTmode2(tmode2)) = Message::parse_payload(CFG_TMODE2, p) else {
             panic!("a CFG-TMODE2")
@@ -1059,7 +1058,7 @@ mod tests {
         let (id, p) = setup_steps().swap_remove(TIME_PULSE_STEP);
         assert_eq!(id, CFG_TP5);
         let tp5 = tp5(&p);
-        assert_eq!(tp5.time_pulse, smartclock_ubx::cfg::TimePulse::First);
+        assert_eq!(tp5.time_pulse, ublox_ubx::cfg::TimePulse::First);
         assert_eq!(
             (tp5.frequency_period, tp5.frequency_period_locked),
             (PULSE_PERIOD.get(), PULSE_PERIOD.get())
@@ -1181,7 +1180,7 @@ mod tests {
                 flags: TimeModeFlags::LLA,
                 ecef_x_or_latitude: LATITUDE_1E7.get(),
                 ecef_y_or_longitude: LONGITUDE_1E7.get(),
-                ecef_z_or_altitude: smartclock_ubx::units::Centimeters((HEIGHT_MSL + SEPARATION).get()),
+                ecef_z_or_altitude: ublox_ubx::units::Centimeters((HEIGHT_MSL + SEPARATION).get()),
                 fixed_position_accuracy: HOLD_ACCURACY,
                 survey_in_minimum_duration: Seconds(0),
                 survey_in_accuracy_limit: Millimeters(0),
@@ -1199,7 +1198,7 @@ mod tests {
         let held = CfgNav5 {
             mask: Nav5Mask::POSITION_FIX_MODE,
             fix_mode: FixMode::TwoD,
-            fixed_altitude: smartclock_ubx::units::Centimeters(HEIGHT_MSL.get()),
+            fixed_altitude: ublox_ubx::units::Centimeters(HEIGHT_MSL.get()),
             ..NAV5_SETUP
         };
         assert_eq!(frame(&mut module, ModuleRequest::AltitudeHold(Some(height))), nav5_frame(&held));

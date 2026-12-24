@@ -46,8 +46,8 @@ use smartclock_gps::oncore::MAX_COMMAND;
 use smartclock_gps::oncore::MessageId;
 use smartclock_gps::record::ReceiverMode;
 use smartclock_gps::units::Milliseconds;
-use smartclock_ubx::frame::message_id;
-use smartclock_ubx::message::NAV_EOE;
+use ublox_ubx::frame::message_id;
+use ublox_ubx::message::NAV_EOE;
 
 /// The module's UART, whose baud rate the set-up changes, and its reset.
 /// Used from one task, so its futures need not be `Send`.
@@ -983,7 +983,7 @@ mod tests {
     use smartclock_gps::units::Centimeters;
     use smartclock_gps::units::Degrees;
     use smartclock_gps::units::MilliArcSeconds;
-    use smartclock_ubx::frame::message_id;
+    use ublox_ubx::frame::message_id;
 
     use super::ACK_WAIT;
     use super::Event;

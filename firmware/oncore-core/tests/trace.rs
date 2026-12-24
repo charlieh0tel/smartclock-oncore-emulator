@@ -1,5 +1,5 @@
 //! Fifteen minutes of a real NEO-M8T (`../testdata/neo-m8t-2026-10-28.ubx`)
-//! through smartclock-gps-ublox's streamer, the module reader and the
+//! through ublox-ubx's streamer, the module reader and the
 //! emulator, smartclock-gps's engine answering, each epoch ending with the
 //! emulator's second, as `oncore-app` runs them.  The trace
 //! is replayed once ([`REPLAY`]); each test checks one aspect of what it
@@ -47,7 +47,7 @@ use smartclock_gps::oncore::encode;
 use smartclock_gps::record::Fix;
 use smartclock_gps::record::Record;
 use smartclock_gps::units::Milliseconds;
-use smartclock_ubx::message::NAV_EOE;
+use ublox_ubx::message::NAV_EOE;
 
 const TRACE: &[u8] = include_bytes!("../../testdata/neo-m8t-2026-10-28.ubx");
 /// The day it was recorded, as `@@Ba` gives it, and its GPS week.

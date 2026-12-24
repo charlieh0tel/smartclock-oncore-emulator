@@ -10,7 +10,7 @@ use smartclock_gps::engine::settings::Settings;
 use smartclock_gps::record::Antenna;
 use smartclock_gps::record::DopKind;
 use smartclock_gps::record::ReceiverMode;
-use smartclock_ubx::nav::NavDop;
+use ublox_ubx::nav::NavDop;
 
 use crate::channels::Selector;
 use crate::differential::Differential;

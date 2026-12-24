@@ -23,7 +23,7 @@ use smartclock_gps::oncore::MessageId;
 use smartclock_gps::oncore::OVERHEAD;
 use smartclock_gps::oncore::encode;
 use smartclock_gps::units::Milliseconds;
-use smartclock_ubx::message::NAV_EOE;
+use ublox_ubx::message::NAV_EOE;
 
 const TRACE: &[u8] = include_bytes!("../../testdata/neo-m8t-2026-10-28.ubx");
 /// The golden files' directory, from this crate's.

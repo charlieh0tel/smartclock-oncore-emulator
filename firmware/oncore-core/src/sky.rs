@@ -12,9 +12,9 @@ use crate::units::Degrees;
 use crate::units::Hertz;
 use smartclock_gps::record::Health;
 use smartclock_gps_ublox::record::satellite_health;
-use smartclock_ubx::message::SYSTEM_GPS;
-use smartclock_ubx::nav::OrbitSource;
-use smartclock_ubx::nav::SatelliteInfo;
+use ublox_ubx::message::SYSTEM_GPS;
+use ublox_ubx::nav::OrbitSource;
+use ublox_ubx::nav::SatelliteInfo;
 
 /// GPS PRNs 1 to 32.
 pub const PRNS: usize = 32;

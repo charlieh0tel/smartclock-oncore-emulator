@@ -436,14 +436,16 @@ must run with those images, so the tests check against them too.
   message IDs and the deframer come from smartclock's `smartclock-gps`
   (its `oncore` module), a git dependency the manifests pin, the
   first step of moving the engine there (the engine models after its
-  PR 3).  UBX framing and decoding come from smartclock's
-  `smartclock-gps-ublox`, at the same pin: a `Streamer` gives whole
+  PR 3).  UBX framing and decoding come from gps-wire's `ublox-ubx`
+  (<https://github.com/charlieh0tel/gps-wire>), at the tag smartclock's
+  `Cargo.toml` names (at another, cargo builds two copies, whose types
+  do not mix): a `Streamer` gives whole
   messages up to NAV-PVT's 92 bytes, NAV-SAT and RXM-RAWX a header and
   a block at a time, taken only once their checksum holds, and
   `Message::parse` and `subframe` decode every field, floats as their
   bits.  `oncore-core` keeps what it makes of each message (`gnss`,
   `nav`, `sky`) and which messages it sends the module, and with
-  what values (`module`); smartclock-ubx's encoders write them.
+  what values (`module`); ublox-ubx's encoders write them.
   `record` fills a smartclock-gps `Record` from the receiver's state
   (`receiver::Receiver`: the module's messages, the channels'
   satellites, the corrections, Time RAIM) each second, for
@@ -654,9 +656,9 @@ must run with those images, so the tests check against them too.
   the antenna state, TIM-TP the next pulse's quantization error.  The VP has no
   antenna status message.
 - The UBX messages sent to the module (CFG, MGA-INI) are encoded by
-  smartclock-ubx's encoders, every field per the receiver description
+  ublox-ubx's encoders, every field per the receiver description
   (UBX-13003221 R28); what the module sends is decoded by
-  smartclock-ubx too, `no_std`, no
+  ublox-ubx too, `no_std`, no
   allocation, no floating point.  Neither uses the `ublox` crate
   (0.10): its all-messages decoder costs 3.1 KB of flash, it maps
   positions to `f64`, which is soft float on the M0+, its CFG-TMODE2
