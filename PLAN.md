@@ -294,8 +294,8 @@ on a host (`oncore-core`, `oncore-app`, `oncore-host`; one `cargo test`
 runs them all, with shared lints and one `rustfmt.toml`), and
 `oncore-fw`, outside it, which builds for the STM32.  It targets the Z3801A (3543) and
 Z3805A (3543B) first, whose message tables are the same apart from
-addresses, then the 58503A (3633, 3704).  No board exists yet; the code
-is written and tested on the host.
+addresses, then the 58503A (3633, 3704).  `docs/testing.md` has what it
+is tested against.
 
 The emulator presents one Oncore model, chosen at build time, its
 personality.  The VP reference's model numbers (p. 2) and the engines
