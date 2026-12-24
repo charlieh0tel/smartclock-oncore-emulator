@@ -6,9 +6,9 @@ license.workspace = true
 
 [dependencies]
 libm = "0.2.16"
-smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.9.1", version = "1.9.1" }
-smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.9.1", version = "1.9.1" }
-smartclock-ubx = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.9.1", version = "1.9.1" }
+smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3", version = "1.11.3" }
+smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3", version = "1.11.3" }
+smartclock-ubx = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.3", version = "1.11.3" }
 
 [lints]
 workspace = true

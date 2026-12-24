@@ -382,16 +382,16 @@ dependencies = [
 
 [[package]]
 name = "smartclock-gps"
-version = "1.9.1"
-source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.9.1#161f45d368cf8387dc665ade0638ec8870acd068"
+version = "1.11.3"
+source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.3#865ce0fa59552d407bf5c067e50d60c86896b337"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "smartclock-gps-ublox"
-version = "1.9.1"
-source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.9.1#161f45d368cf8387dc665ade0638ec8870acd068"
+version = "1.11.3"
+source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.3#865ce0fa59552d407bf5c067e50d60c86896b337"
 dependencies = [
  "smartclock-gps",
  "smartclock-ubx",
@@ -399,8 +399,8 @@ dependencies = [
 
 [[package]]
 name = "smartclock-ubx"
-version = "1.9.1"
-source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.9.1#161f45d368cf8387dc665ade0638ec8870acd068"
+version = "1.11.3"
+source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.3#865ce0fa59552d407bf5c067e50d60c86896b337"
 dependencies = [
  "thiserror",
 ]

@@ -94,7 +94,7 @@ seconds.
 | `Fa` | 8-channel self test | 7 | `Fa`, 9 | B4121, UT Plus |
 | `Bo` | UTC offset, GPS less UTC, s, 0 until known (TRM0003 pp. 6.80-6.81) | 8, mode | `Bo`, 8 | UT Plus |
 | `Gj` | leap second pending (M12+ User's Guide pp. 152-153; above) | 7 | `Gj`, 21 | UT Plus |
-| `Ta` | DCXO Offs, Warp and Step: not in the reference; the 58503B 1.01.04's, query five `0xff` (below) | 12 | `Ta`, 12, zeros | both |
+| `Ta` | DCXO Offs, Warp and Step: not in the reference; the 58503B 1.01.04's, query five `0xff` (below) | 12 | `Ta`, 12, the record | both |
 | `Zr` | the bench's reset, argument `BOOT`: not an Oncore message, in neither the reference nor the images | 11 | `Zr`, 11, then the STM32 resets | both, UT Plus |
 
 `Bb`, `Bc` and `Bd` take a mode, not a rate: 0 sends the message once,
@@ -120,8 +120,13 @@ Step (two, big-endian).  Without one it sends three times, 10 s apart,
 then restarts its init, without limit.  The values feed only its
 status screen ("DCXO FREQ  Offs %d  Warp %d  Step %d") and an
 undocumented SCPI query, `DCXO`, which returns an error when all three
-are zero.  The module has no DCXO, so the engine answers zeros to a
-query or a set.  Check: the 58503B's boot gets past `@@Cj`.
+are zero.  The module has no DCXO, so the record tunes nothing: the
+engine keeps it as a VP's firmware does (smartclock's
+`docs/firmware/gps.md`, "`@@Ta` is a VP's DCXO record").  It starts, at
+power-up and after `@@Cf`, at Offs 20625, Warp 0x67 and Step 350
+(`50 91 67 01 5e`); a set is taken only with Offs and Step below 0x8000
+and Warp below 0xd8, all three or none; a query or a set is answered
+with the record.  Check: the 58503B's boot gets past `@@Cj`.
 
 ## What the images settle
 
