@@ -26,6 +26,8 @@ and no others (`docs/oncore-messages.md`).
 - In a 58503A, 16 hours locked with no alarm, its 1 PPS checked
   against a CNS Clock II (`docs/emu-board-bring-up.md`,
   [charts](https://claude.ai/artifact/BKLhqv7PK5DPNSiXxLh1z2)).
+- Also run, locked, in a Z3801A and a Z3805A (`docs/testing.md`, "In
+  an instrument").
 - Like a VP Oncore, it has a fixed bias against UTC, tens of
   nanoseconds, which each instrument can trim with
   `:DIAGnostic:TOFFset` (`docs/emu-board-bring-up.md`).
