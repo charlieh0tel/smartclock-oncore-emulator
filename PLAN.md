@@ -1,11 +1,12 @@
 # oncore-emulator
 
-Rev 1.0.0, built and run in a 58503A: a modern u-blox timing receiver
-behind a small microcontroller that speaks the Motorola Oncore binary
-protocol, as a drop-in replacement for the GPS engine inside HP /
-Symmetricom SmartClock receivers (58503A, Z3801A, Z3805A and kin) that
-take the Oncore with a right-angle antenna jack.  Hosts that plug a
-straight jack into the motherboard (Z3816A, KS-24361) are not drop-in.
+Rev 1.0.0, built and run in a 58503A, a Z3801A and a Z3805A: a modern
+u-blox timing receiver behind a small microcontroller that speaks the
+Motorola Oncore binary protocol, as a drop-in replacement for the GPS
+engine inside HP / Symmetricom SmartClock receivers (58503A, Z3801A,
+Z3805A and kin) that take the Oncore with a right-angle antenna
+jack.  Hosts that plug a straight jack into the motherboard (Z3816A,
+KS-24361) are not drop-in.
 
 The firmware study these references point to is in
 [smartclockmon](https://github.com/charlieh0tel/smartclock).

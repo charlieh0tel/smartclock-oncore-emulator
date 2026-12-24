@@ -107,6 +107,21 @@ instrument's console relay (`bench/README.md`, `stm32boot.py`
 build read back as 2938108, the board tracking 6 and in position hold
 after the instrument's reset.
 
+fw-v1.0.0's source on board 0004 in a Z3805A (3543B-A), fitted
+2026-12-22: TFOM 3 and FFOM 0 throughout the 12 h to 2026-12-23 20:42
+UTC.  The oscillator was still settling, its EFC going from 46.33 to
+45.80 %; the instrument's own 1 PPS TI over those hours, mean +7.5 ns,
+range -76 to +171 ns, is not its settled performance.  From the
+recording of the instrument's own reports; its 1 PPS was not checked
+against a counter.
+
+Board 0001 in the same 58503A, flashed to 6650-C on 2026-12-13: TFOM 3
+and FFOM 0 throughout the same 12 h, its own 1 PPS TI mean -3.2 ns,
+range -18 to +11 ns, from the recording of its own reports.  6650-C is
+not an HP release: it is this repository's owner's image, the 3704
+code with a Z3805A FPGA bitstream, 1 PPS on J4.
+
 Not covered yet: the board in an instrument other than the 58503A
-3704 and the Z3801A (`docs/coverage.html`); the 58503A 3633 image; the supply rails
-and current; the antenna-fault report (CFG-ANT).
+(3704 and 6650-C), the Z3801A and the Z3805A (`docs/coverage.html`);
+the 58503A 3633 image; the supply rails and current; the antenna-fault
+report (CFG-ANT).
