@@ -19,8 +19,8 @@ and no others (`docs/oncore-messages.md`).
 
 - Firmware [fw-v1.0.0](https://github.com/charlieh0tel/smartclock-oncore-emulator/releases/tag/fw-v1.0.0):
   an image for each receiver model, with SHA256SUMS.
-- Every SmartClock image locks in emulation, against the board on
-  its test jig
+- The 58503A 3704, 58503B, Z3801A, Z3805A, Z3816A and Z3817A images
+  lock in emulation, against the board on its test jig
   ([coverage](https://charlieh0tel.github.io/smartclock-oncore-emulator/coverage.html),
   `docs/testing.md`).
 - In a 58503A, 16 hours locked with no alarm, its 1 PPS checked
