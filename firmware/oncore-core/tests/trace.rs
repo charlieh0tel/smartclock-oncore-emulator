@@ -9,6 +9,17 @@ use core::ops::Range;
 use smartclock_gps::engine::ReceiverControl;
 use std::sync::LazyLock;
 
+use gps_types::codec::Direction;
+use motorola_oncore::framing::MessageId;
+use motorola_oncore::framing::encode;
+use motorola_oncore::message::BA_POSITION_STATUS;
+use motorola_oncore::message::BD_ALMANAC_STATUS;
+use motorola_oncore::message::BH_CORRECTION_OUTPUT;
+use motorola_oncore::message::BN_TIME_RAIM;
+use motorola_oncore::message::CE_PSEUDORANGE_CORRECTION;
+use motorola_oncore::message::CG_FIX_MODE;
+use motorola_oncore::message::MAX_COMMAND;
+use motorola_oncore::message::data_length;
 use oncore_core::emulator::Configuration;
 use oncore_core::emulator::Emulator;
 use oncore_core::emulator::SELECT_EPOCHS;
@@ -32,18 +43,7 @@ use oncore_core::units::MilliArcSeconds;
 use oncore_core::units::SquareMeters;
 use oncore_core::units::TENTHS_PER_SECOND;
 use oncore_core::wire::OncoreReader;
-use smartclock_gps::Direction;
 use smartclock_gps::engine::Output;
-use smartclock_gps::oncore::BA_POSITION_STATUS;
-use smartclock_gps::oncore::BD_ALMANAC_STATUS;
-use smartclock_gps::oncore::BH_CORRECTION_OUTPUT;
-use smartclock_gps::oncore::BN_TIME_RAIM;
-use smartclock_gps::oncore::CE_PSEUDORANGE_CORRECTION;
-use smartclock_gps::oncore::CG_FIX_MODE;
-use smartclock_gps::oncore::MAX_COMMAND;
-use smartclock_gps::oncore::MessageId;
-use smartclock_gps::oncore::data_length;
-use smartclock_gps::oncore::encode;
 use smartclock_gps::record::Fix;
 use smartclock_gps::record::Record;
 use smartclock_gps::units::Milliseconds;
@@ -322,7 +322,7 @@ fn replay() -> Replay {
 
 /// The length of `id`'s data from the engine.
 fn response(id: MessageId) -> Option<usize> {
-    data_length(id, Direction::FromEngine)
+    data_length(id, Direction::FromReceiver)
 }
 
 /// The module's time at the trace's end.

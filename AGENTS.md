@@ -9,8 +9,8 @@
 - The Oncore protocol comes from `third_party/motorola/VPCommands.pdf`,
   cited by page.  smartclockmon's `docs/firmware/gps.md` settles what it
   leaves ambiguous and says how the SmartClock images use each message.
-  smartclock-gps's encoders and decoders implement each message fully:
-  every field, per the manual.  Each provider, what gives it its
+  gps-wire's `motorola-oncore` and smartclock-gps implement each message
+  fully: every field, per the manual.  Each provider, what gives it its
   record (here, `record.rs`), supplies at least the fields the
   SmartClock images read, from real data; a field it cannot fill goes
   as the manual's unknown value, else zero.  Exceptions are the owner's

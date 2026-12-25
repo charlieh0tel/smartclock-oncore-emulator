@@ -12,6 +12,9 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
+use motorola_oncore::framing::MessageId;
+use motorola_oncore::framing::OVERHEAD;
+use motorola_oncore::framing::encode;
 use oncore_core::emulator::Configuration;
 use oncore_core::emulator::Emulator;
 use oncore_core::emulator::SELECT_EPOCHS;
@@ -19,9 +22,6 @@ use oncore_core::gnss::Gnss;
 use oncore_core::identity::Identities;
 use oncore_core::module::Module;
 use smartclock_gps::engine::Output;
-use smartclock_gps::oncore::MessageId;
-use smartclock_gps::oncore::OVERHEAD;
-use smartclock_gps::oncore::encode;
 use smartclock_gps::units::Milliseconds;
 use ublox_ubx::message::NAV_EOE;
 

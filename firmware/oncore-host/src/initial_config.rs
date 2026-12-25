@@ -41,16 +41,16 @@ pub(crate) fn parse(arg: &str) -> Result<(Identities, Configuration), String> {
 
 #[cfg(test)]
 mod tests {
+    use motorola_oncore::framing::MessageId;
+    use motorola_oncore::message::BA_POSITION_STATUS;
+    use motorola_oncore::message::BN_TIME_RAIM;
+    use motorola_oncore::message::EA_POSITION_STATUS;
+    use motorola_oncore::message::EN_TIME_RAIM;
     use oncore_core::emulator::Emulator;
     use smartclock_gps::engine::Output;
     use smartclock_gps::engine::ReceiverControl;
     use smartclock_gps::engine::identity::VP_EIGHT;
     use smartclock_gps::engine::identity::VP_SIX;
-    use smartclock_gps::oncore::BA_POSITION_STATUS;
-    use smartclock_gps::oncore::BN_TIME_RAIM;
-    use smartclock_gps::oncore::EA_POSITION_STATUS;
-    use smartclock_gps::oncore::EN_TIME_RAIM;
-    use smartclock_gps::oncore::MessageId;
     use smartclock_gps::units::Milliseconds;
 
     use super::PRESETS;
