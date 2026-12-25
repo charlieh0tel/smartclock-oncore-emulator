@@ -7,7 +7,7 @@
 hooks:
 	git config core.hooksPath .githooks
 
-.PHONY: flash flash-rtt flash-ut-plus flash-vp-six flash-z3817a
+.PHONY: flash flash-rtt
 
 # The build date from the commit's, so a commit builds the same image
 # every time and a board's flash can be checked against it.
@@ -30,41 +30,27 @@ flash-rtt:
 	python3 firmware/tools/board_serial.py
 	cd firmware/oncore-fw && cargo run --release
 
-# The other models, each the production build with its feature
-# (PLAN.md), as `flash`: `flash-ut-plus`, the UT Plus; `flash-vp-six`,
-# the six-channel VP alone; `flash-z3817a`, the Z3817A's.
-flash-ut-plus flash-vp-six flash-z3817a: flash-%:
-	python3 firmware/tools/board_serial.py
-	cd firmware/oncore-fw && cargo build --release --no-default-features -F $* \
-		&& probe-rs download --chip $(FLASH_CHIP) $(FIRMWARE_ELF) \
-		&& probe-rs reset --chip $(FLASH_CHIP)
-
 .PHONY: images
 
-# The production builds, one per model, as `flash` and `flash-%` build
-# them, for CI to keep (`.github/workflows/ci.yml`): each image's ELF (for
-# probe-rs) and raw binary from the flash's start (0x08000000), named by
-# commit and model, and their SHA256SUMS, in $(IMAGES).  `vp` is the
-# default build, no feature.
+# The production build, as `flash` builds it, for CI to keep
+# (`.github/workflows/ci.yml`): its ELF (for probe-rs) and raw binary from
+# the flash's start (0x08000000), named by commit, and their SHA256SUMS, in
+# $(IMAGES).  One image is every model: `bench/stm32boot.py` sets which.
 # The tracked shell scripts, by their shebang (AGENTS.md, Shell).
 SHELL_SCRIPTS = $(shell git grep -lIE '^\#!.*\b(ba|da)?sh\b' -- ':!*.md' ':!hardware/ee_tooling')
 
 IMAGES = firmware/oncore-fw/target/images
-IMAGE_MODELS = vp ut-plus vp-six z3817a
 IMAGE_COMMIT = $(shell git describe --always --dirty --abbrev=12 --exclude='*')
+IMAGE = $(IMAGES)/oncore-fw-$(IMAGE_COMMIT)
 # The pinned toolchain's (firmware/rust-toolchain.toml), as for llvm-objdump
 # in stack_frames.py.
 OBJCOPY = $(shell cd firmware && rustc --print sysroot)/lib/rustlib/$(shell cd firmware && rustc -vV | sed -n 's/^host: //p')/bin/llvm-objcopy
 
 images:
 	mkdir -p $(IMAGES) && rm -f $(IMAGES)/oncore-fw-* $(IMAGES)/SHA256SUMS
-	for model in $(IMAGE_MODELS); do \
-		features=$$( [ $$model = vp ] || echo $$model ); \
-		name=oncore-fw-$(IMAGE_COMMIT)-$$model; \
-		(cd firmware/oncore-fw && cargo build --release --no-default-features -F "$$features") || exit 1; \
-		cp firmware/oncore-fw/$(FIRMWARE_ELF) $(IMAGES)/$$name.elf || exit 1; \
-		$(OBJCOPY) -O binary $(IMAGES)/$$name.elf $(IMAGES)/$$name.bin || exit 1; \
-	done
+	cd firmware/oncore-fw && cargo build --release --no-default-features
+	cp firmware/oncore-fw/$(FIRMWARE_ELF) $(IMAGE).elf
+	$(OBJCOPY) -O binary $(IMAGE).elf $(IMAGE).bin
 	cd $(IMAGES) && sha256sum *.elf *.bin > SHA256SUMS && cat SHA256SUMS
 
 .PHONY: lint stack
@@ -82,7 +68,7 @@ lint: stack
 	@if git grep -nE '^\s*(pub(\([a-z]+\))? )?use [^;]*::\*;' -- 'firmware/*.rs'; then \
 		echo "wildcard imports (above)"; exit 1; fi
 	cd firmware && cargo clippy --all-targets -- -D warnings
-	for features in "" rtt nucleo rtt,nucleo ut-plus rtt,ut-plus vp-six z3817a rtt,z3817a; do \
+	for features in "" rtt nucleo rtt,nucleo; do \
 		(cd firmware/oncore-fw && cargo clippy --release --no-default-features \
 			-F "$$features" --bins -- -D warnings) || exit 1; \
 	done
@@ -92,13 +78,11 @@ lint: stack
 	cd hardware && uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest -q
 	shellcheck $(SHELL_SCRIPTS)
 
-# Every firmware build, with and without rtt, nucleo, ut-plus,
-# vp-six and z3817a,
-# built and checked as Cargo reports it: fails on a function frame over
+# Every firmware build, with and without rtt and nucleo, built and checked as Cargo reports it: fails on a function frame over
 # the limit, a stack write it cannot size, or too little room for the
 # stack (AGENTS.md, Stack and RAM; firmware/tools/stack_frames.py).
 stack:
 	cd firmware/tools && uv run python -m unittest -q
-	for features in "" rtt nucleo rtt,nucleo ut-plus rtt,ut-plus vp-six z3817a rtt,z3817a; do \
+	for features in "" rtt nucleo rtt,nucleo; do \
 		(cd firmware/tools && uv run python stack_frames.py --build "$$features" --top 3) || exit 1; \
 	done

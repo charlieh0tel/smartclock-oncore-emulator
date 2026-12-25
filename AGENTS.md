@@ -169,7 +169,7 @@ of RAM between statics and one stack.
   estimates frames before optimization, several times too large; task
   futures live in statics, where the second never looks.
 - `make stack` is the gate (`firmware/tools/stack_frames.py`): every
-  firmware build, with and without `rtt`, `nucleo` and `ut-plus`,
+  firmware build, with and without `rtt` and `nucleo`,
   built and disassembled as Cargo reports it.  It fails on a function
   frame over 1536 bytes, a write to sp it cannot size (a realignment,
   `sub sp, rN`; the ROM bootloader jump's `msr msp` excepted), an image that is not 32-bit ARM or has no functions,

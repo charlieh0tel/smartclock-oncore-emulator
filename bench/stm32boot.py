@@ -6,10 +6,12 @@ EMPTY flag (AN5673).  `build` prints the build identity the flash holds (`oncore
 as `firmware/tools/board_serial.py` does over SWD.
 
     uv run python stm32boot.py id [--knock] DEVICE
-    uv run python stm32boot.py write [--knock] [--go] DEVICE FIRMWARE.bin
+    uv run python stm32boot.py write [--knock] [--go] [--model MODEL] DEVICE FIRMWARE.bin
+    uv run python stm32boot.py model [--knock] [--go] [--model MODEL] DEVICE
     uv run python stm32boot.py build [--knock] [--go] DEVICE
     uv run python stm32boot.py {id,build} --relay [--resume SETTING] DEVICE
-    uv run python stm32boot.py write --relay [--resume SETTING] DEVICE FIRMWARE.bin
+    uv run python stm32boot.py model --relay [--resume SETTING] [--model MODEL] DEVICE
+    uv run python stm32boot.py write --relay [--resume SETTING] [--model MODEL] DEVICE FIRMWARE.bin
 
 DEVICE is a local port or a pyserial URL, such as `rfc2217://HOST:PORT` for one behind ser2net.
 
@@ -27,6 +29,11 @@ the instrument.
 its power on since.  It names the relay's setting now: `switched`, as the broken-off run left it
 once it had printed `relay switched`, or `unswitched`, the relay started anew or never switched.
 A break to a switched relay resets the instrument, so only `unswitched` sends one first.
+
+The model is the Oncore the board presents: `vp`, `z3817a`, `ut-plus` or `vp-six`, a record in
+flash's last page the firmware reads at power-up (`oncore-core/src/personality.rs`).  `model`
+prints it, or sets it with `--model`, the firmware left alone; `write` keeps it, or sets it with
+`--model`.  With none set the board is the VP.
 """
 
 import argparse
@@ -58,6 +65,15 @@ FLASH_BYTES = 256 * 1024
 BUILD_TAG = b"ONCORE-BUILD "
 BUILD_ID_LEN = 96
 """The build identity's room in flash, NUL-padded (`oncore-fw/src/main.rs`)."""
+EVERY_MODEL = "models"
+"""What starts the features in the build identity of firmware that takes its model from flash."""
+PAGE_BYTES = 2048
+"""What one page erase erases."""
+MODEL_PAGE = FLASH_BYTES // PAGE_BYTES - 1
+"""The model record's page, flash's last."""
+MODEL_ADDRESS = FLASH + MODEL_PAGE * PAGE_BYTES
+MODEL_TAG = b"ONCORE-MODEL"
+MODEL_RECORD_LEN = 16
 CHUNK = 256
 """The most one read or write moves (AN3155, 3.4 and 3.5)."""
 ABANDON = bytes([SYNC]) * (1 + CHUNK + 1)
@@ -117,6 +133,39 @@ class RelaySetting(StrEnum):
     """The first, 9600 8N1: a break switches it."""
     SWITCHED = "switched"
     """The second, 19200 8E1: a break resets the instrument."""
+
+
+class Model(StrEnum):
+    """The Oncore a board presents; its place here is its code in the record
+    (`oncore-core/src/personality.rs`, `Personality`)."""
+
+    VP = "vp"
+    """Six channels, and eight from the first `@@Ea`."""
+    Z3817A = "z3817a"
+    """The eight-channel VP as a 58503A leaves it, taking no commands."""
+    UT_PLUS = "ut-plus"
+    VP_SIX = "vp-six"
+    """The six-channel VP alone."""
+
+
+def model_record(model: Model) -> bytes:
+    """`model`'s record: the tag, its code and the code's complement, and erased bytes."""
+    code = list(Model).index(model)
+    return (MODEL_TAG + bytes([code, code ^ 0xFF])).ljust(MODEL_RECORD_LEN, bytes([ERASED]))
+
+
+def takes_model(identity: str) -> bool:
+    """Whether the firmware with this build identity takes its model from flash."""
+    fields = identity.split()
+    return len(fields) > 2 and fields[2].split(",")[0] == EVERY_MODEL
+
+
+def identity_in(data: bytes) -> str | None:
+    """The build identity in `data`, to its NUL; None if it has none."""
+    at = data.find(BUILD_TAG)
+    if at < 0:
+        return None
+    return data[at : at + BUILD_ID_LEN].split(b"\0", 1)[0].decode("ascii", errors="replace")
 
 
 class BootloaderError(Exception):
@@ -215,13 +264,20 @@ class Bootloader:
         self._ack("get ID")
         return int.from_bytes(pid, "big")
 
-    def mass_erase(self) -> None:
+    def _erase(self, which: bytes, what: str) -> None:
         self._command(EXTENDED_ERASE, "erase")
         timeout, self._port.timeout = self._port.timeout, ERASE_TIMEOUT_S
         try:
-            self._send(MASS_ERASE + bytes([xor(MASS_ERASE)]), "mass erase")
+            self._send(which + bytes([xor(which)]), what)
         finally:
             self._port.timeout = timeout
+
+    def mass_erase(self) -> None:
+        self._erase(MASS_ERASE, "mass erase")
+
+    def page_erase(self, page: int) -> None:
+        """Erases one page: the count of pages less one, then its number (AN3155, 3.8)."""
+        self._erase(bytes(2) + page.to_bytes(2, "big"), f"erase page {page}")
 
     def write(self, address: int, data: bytes) -> None:
         """`data`, at most [`CHUNK`] bytes, at `address`."""
@@ -260,6 +316,22 @@ class Bootloader:
                 return self._identity_from(held[at:], FLASH + offset + CHUNK)
         return None
 
+    def model(self) -> Model | None:
+        """The model the record in flash names; None if there is none, or not a whole one."""
+        record = self.read(MODEL_ADDRESS, MODEL_RECORD_LEN)
+        return next((model for model in Model if model_record(model) == record), None)
+
+    def set_model(self, model: Model) -> None:
+        """Writes `model`'s record over the one in flash, if any."""
+        self.page_erase(MODEL_PAGE)
+        self._write_model(model)
+
+    def _write_model(self, model: Model) -> None:
+        """Writes `model`'s record to its page, erased already, and reads it back."""
+        self.write(MODEL_ADDRESS, model_record(model))
+        if self.model() is not model:
+            raise BootloaderError(f"verify: differs at {MODEL_ADDRESS:#010x}")
+
     def _identity_from(self, held: bytes, next_address: int) -> str:
         """The identity starting `held`, reading on from `next_address` until it is whole."""
         while len(held) < BUILD_ID_LEN and next_address < FLASH + FLASH_BYTES:
@@ -268,11 +340,13 @@ class Bootloader:
         identity = held[:BUILD_ID_LEN].split(b"\0", 1)[0]
         return identity.decode("ascii", errors="replace")
 
-    def flash(self, image: bytes) -> None:
-        """Erases flash, then writes `image` and reads it back, its first chunk (the vector
-        table) last: until then flash reads empty at power-on, and the part starts its ROM
-        bootloader, not a part-written image."""
+    def flash(self, image: bytes, model: Model | None = None) -> None:
+        """Erases flash, then writes `model`'s record, if one is given, and `image`, and reads
+        them back, the image's first chunk (the vector table) last: until then flash reads empty
+        at power-on, and the part starts its ROM bootloader, not a part-written image."""
         self.mass_erase()
+        if model is not None:
+            self._write_model(model)
         chunks = range(0, len(image), CHUNK)
         for part in (chunks[1:], chunks[:1]):
             for offset in part:
@@ -317,16 +391,51 @@ def open_port(
     return serial.serial_for_url(device, baudrate=baud, parity=parity, timeout=timeout)
 
 
-def run(boot: Bootloader, action: str, image: Path | None, go: bool) -> bool:
+def described(model: Model | None) -> str:
+    """The model setting, as printed."""
+    return "none set" if model is None else str(model)
+
+
+def write_image(boot: Bootloader, image: bytes, model: Model | None) -> None:
+    """Writes `image` with `model`'s record, or, none given, the one flash has."""
+    if len(image) > MODEL_ADDRESS - FLASH:
+        raise BootloaderError(f"the image, {len(image)} bytes, runs into the model's page")
+    aware = takes_model(identity_in(image) or "")
+    if model is not None and not aware:
+        raise BootloaderError("the image takes no model from flash: leave out --model")
+    held = boot.model()
+    print(f"its model: {described(held)}", flush=True)
+    kept = (model or held) if aware else None
+    boot.flash(image, kept)
+    print(f"wrote and verified {len(image)} bytes at {FLASH:#010x}")
+    if held is not None and not aware:
+        print("the image takes no model from flash: the setting is gone")
+    elif kept is not None:
+        print(f"its model now: {kept}")
+
+
+def change_model(boot: Bootloader, model: Model) -> None:
+    """Sets the model of a board whose firmware takes it."""
+    if not takes_model(boot.build_identity() or ""):
+        raise BootloaderError("its firmware takes no model from flash: write one that does")
+    boot.set_model(model)
+    print(f"its model now: {model}")
+
+
+def run(
+    boot: Bootloader, action: str, image: Path | None, go: bool, model: Model | None = None
+) -> bool:
     """`action` on the synced bootloader `boot`, then Go if `go`; whether it found what it
     looked for."""
     boot.connect()
     print(f"product ID {boot.product_id():#05x}")
     found = True
     if action == "write" and image is not None:
-        data = image.read_bytes()
-        boot.flash(data)
-        print(f"wrote and verified {len(data)} bytes at {FLASH:#010x}")
+        write_image(boot, image.read_bytes(), model)
+    elif action == "model" and model is not None:
+        change_model(boot, model)
+    elif action == "model":
+        print(f"its model: {described(boot.model())}")
     elif action == "build":
         identity = boot.build_identity()
         found = identity is not None
@@ -355,7 +464,13 @@ def through_relay(args: argparse.Namespace) -> bool:
     with open_port(args.device, ONCORE_BAUD, timeout=ECHO_READ_TIMEOUT_S) as port:
         boot = relay_bootloader(port, args.resume)
         port.timeout = READ_TIMEOUT_S
-        found = run(boot, args.action, getattr(args, "image", None), go=True)
+        found = run(
+            boot,
+            args.action,
+            getattr(args, "image", None),
+            go=True,
+            model=getattr(args, "model", None),
+        )
         relay_break(port)
     print("instrument reset")
     return found
@@ -374,6 +489,7 @@ def direct(args: argparse.Namespace) -> bool:
             args.action,
             getattr(args, "image", None),
             go=getattr(args, "go", False),
+            model=getattr(args, "model", None),
         )
 
 
@@ -399,9 +515,14 @@ def main() -> int:
     sub.add_parser("id", parents=[common])
     go = argparse.ArgumentParser(add_help=False)
     go.add_argument("--go", action="store_true", help="start the firmware after")
-    write = sub.add_parser("write", parents=[common, go])
+    model = argparse.ArgumentParser(add_help=False)
+    model.add_argument(
+        "--model", type=Model, choices=list(Model), help="set the Oncore the board presents"
+    )
+    write = sub.add_parser("write", parents=[common, go, model])
     write.add_argument("image", type=Path)
     sub.add_parser("build", parents=[common, go])
+    sub.add_parser("model", parents=[common, go, model])
     args = parser.parse_args()
     if args.resume and not args.relay:
         parser.error("--resume is for --relay")

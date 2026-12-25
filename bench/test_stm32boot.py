@@ -7,7 +7,7 @@ import serial
 
 import oncore
 import stm32boot
-from stm32boot import ACK, FLASH, NACK, Bootloader, BootloaderError
+from stm32boot import ACK, FLASH, NACK, Bootloader, BootloaderError, Model
 
 PRODUCT_ID = 0x44D
 """The STM32C091/92's."""
@@ -22,6 +22,10 @@ IMAGE_PATTERN = 251
 IMAGE = bytes(i % IMAGE_PATTERN for i in range(IMAGE_BYTES))
 BODY_WRITES = [FLASH + offset for offset in range(stm32boot.CHUNK, IMAGE_BYTES, stm32boot.CHUNK)]
 """The image's writes before its vector table's."""
+
+
+ONE_PAGE = bytes(2)
+"""Extended erase's count of pages less one, for one."""
 
 
 class FakeBootloader:
@@ -75,9 +79,18 @@ class FakeBootloader:
             self._out += bytes([ACK, 1]) + PRODUCT_ID.to_bytes(2, "big") + bytes([ACK])
         elif code == stm32boot.EXTENDED_ERASE:
             self._out += bytes([ACK]) if not body else b""
-            if len(body) == 3:
+            if len(body) == 3 and body[:2] == stm32boot.MASS_ERASE:
                 self.memory.clear()
                 self.erased = True
+                self._in = b""
+                self._out += bytes([ACK])
+            elif len(body) == 5 and body[:2] == ONE_PAGE:
+                if stm32boot.xor(body):
+                    self._refuse()
+                    return
+                start = FLASH + int.from_bytes(body[2:4], "big") * stm32boot.PAGE_BYTES
+                for address in range(start, start + stm32boot.PAGE_BYTES):
+                    self.memory.pop(address, None)
                 self._in = b""
                 self._out += bytes([ACK])
         elif code == stm32boot.GO:
@@ -440,3 +453,114 @@ def test_a_lost_link_says_how_to_go_back(
     monkeypatch.setattr("sys.argv", ["stm32boot.py", "id", "--relay", "rfc2217://localhost:1"])
     assert stm32boot.main() == 1
     assert "--resume switched" in capsys.readouterr().err
+
+
+MODEL_RECORDS = {
+    Model.VP: b"ONCORE-MODEL\x00\xff\xff\xff",
+    Model.Z3817A: b"ONCORE-MODEL\x01\xfe\xff\xff",
+    Model.UT_PLUS: b"ONCORE-MODEL\x02\xfd\xff\xff",
+    Model.VP_SIX: b"ONCORE-MODEL\x03\xfc\xff\xff",
+}
+"""The records as the firmware reads them (`oncore-core/src/personality.rs`'s tests)."""
+AWARE_IDENTITY = "ONCORE-BUILD c55480969a82 models 20261225"
+"""The build identity of firmware that takes its model from flash."""
+
+
+def image_with(identity: str) -> bytes:
+    """`IMAGE` with a build identity after it, as firmware has one."""
+    return IMAGE + identity.encode().ljust(stm32boot.BUILD_ID_LEN, b"\0")
+
+
+def record_in(fake: FakeBootloader) -> bytes:
+    """The model record's span of `fake`'s flash."""
+    return bytes(
+        fake.memory.get(stm32boot.MODEL_ADDRESS + i, stm32boot.ERASED)
+        for i in range(stm32boot.MODEL_RECORD_LEN)
+    )
+
+
+def board(identity: str, model: Model | None = None) -> FakeBootloader:
+    """A board flashed with firmware of `identity`, `model` set."""
+    fake = FakeBootloader()
+    Bootloader(fake).flash(image_with(identity), model)
+    fake.erased = False
+    return fake
+
+
+def test_the_model_page_is_flash_s_last() -> None:
+    assert stm32boot.MODEL_ADDRESS == 0x0803_F800
+
+
+@pytest.mark.parametrize("model", list(Model))
+def test_a_model_is_set_with_the_firmware_left_alone(model: Model) -> None:
+    fake = board(AWARE_IDENTITY, Model.UT_PLUS)
+    assert stm32boot.run(Bootloader(fake), "model", None, go=True, model=model)
+    assert record_in(fake) == MODEL_RECORDS[model]
+    assert not fake.erased
+    assert flashed(fake) == IMAGE
+    assert fake.started == FLASH
+
+
+def test_a_model_is_read(capsys: pytest.CaptureFixture[str]) -> None:
+    assert stm32boot.run(Bootloader(board(AWARE_IDENTITY, Model.Z3817A)), "model", None, go=False)
+    assert "its model: z3817a" in capsys.readouterr().out
+    assert stm32boot.run(Bootloader(board(AWARE_IDENTITY)), "model", None, go=False)
+    assert "its model: none set" in capsys.readouterr().out
+
+
+def test_a_damaged_record_is_none() -> None:
+    fake = board(AWARE_IDENTITY, Model.Z3817A)
+    fake.memory[stm32boot.MODEL_ADDRESS + len(stm32boot.MODEL_TAG)] ^= 1
+    assert Bootloader(fake).model() is None
+
+
+def test_firmware_that_takes_no_model_is_not_given_one() -> None:
+    fake = board(IDENTITY)
+    with pytest.raises(BootloaderError, match="takes no model"):
+        stm32boot.run(Bootloader(fake), "model", None, go=False, model=Model.Z3817A)
+    assert record_in(fake) == bytes([stm32boot.ERASED]) * stm32boot.MODEL_RECORD_LEN
+
+
+@pytest.mark.parametrize(
+    ("held", "asked", "after"),
+    [
+        (None, None, None),
+        (Model.Z3817A, None, Model.Z3817A),
+        (None, Model.UT_PLUS, Model.UT_PLUS),
+        (Model.Z3817A, Model.VP, Model.VP),
+    ],
+    ids=["none", "kept", "set", "changed"],
+)
+def test_a_write_keeps_the_model_or_sets_it(
+    tmp_path: Path, held: Model | None, asked: Model | None, after: Model | None
+) -> None:
+    fake = board(AWARE_IDENTITY, held)
+    image = tmp_path / "image.bin"
+    image.write_bytes(image_with(AWARE_IDENTITY))
+    assert stm32boot.run(Bootloader(fake), "write", image, go=False, model=asked)
+    assert fake.erased
+    assert Bootloader(fake).model() is after
+    assert fake.writes[-1] == FLASH
+
+
+def test_an_image_that_takes_no_model_drops_it_and_says_so(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake = board(AWARE_IDENTITY, Model.Z3817A)
+    image = tmp_path / "image.bin"
+    image.write_bytes(image_with(IDENTITY))
+    with pytest.raises(BootloaderError, match="takes no model"):
+        stm32boot.run(Bootloader(fake), "write", image, go=False, model=Model.VP)
+    assert not fake.erased
+    assert stm32boot.run(Bootloader(fake), "write", image, go=False)
+    assert Bootloader(fake).model() is None
+    assert "the setting is gone" in capsys.readouterr().out
+
+
+def test_an_image_into_the_model_s_page_is_refused_before_the_erase(tmp_path: Path) -> None:
+    fake = board(AWARE_IDENTITY, Model.Z3817A)
+    image = tmp_path / "image.bin"
+    image.write_bytes(bytes(stm32boot.MODEL_ADDRESS - FLASH + 1))
+    with pytest.raises(BootloaderError, match="runs into"):
+        stm32boot.run(Bootloader(fake), "write", image, go=False)
+    assert not fake.erased

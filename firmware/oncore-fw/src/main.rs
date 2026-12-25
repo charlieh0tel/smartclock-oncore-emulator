@@ -20,9 +20,13 @@ use defmt_rtt as _;
 use embassy_executor::Spawner;
 use embassy_futures::select::Either;
 use embassy_futures::select::select;
+use embassy_stm32::Peri;
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::exti;
 use embassy_stm32::exti::ExtiInput;
+use embassy_stm32::flash::FLASH_SIZE;
+use embassy_stm32::flash::Flash;
+use embassy_stm32::flash::MAX_ERASE_SIZE;
 use embassy_stm32::gpio::Level;
 use embassy_stm32::gpio::Output;
 use embassy_stm32::gpio::OutputOpenDrain;
@@ -54,10 +58,10 @@ use oncore_app::ModuleSetup;
 use oncore_app::ONCORE_BAUD;
 use oncore_app::Options;
 use oncore_app::State;
-use oncore_core::emulator::Configuration;
 use oncore_core::identity::BoardIdentity;
-use oncore_core::identity::Identities;
 use oncore_core::identity::IdentityStore;
+use oncore_core::personality::Personality;
+use oncore_core::personality::RECORD_LEN;
 use oncore_core::units::Baud;
 #[cfg(not(feature = "rtt"))]
 use panic_halt as _;
@@ -277,9 +281,8 @@ async fn main(spawner: Spawner) {
     let led = Output::new(p.PA5, Level::Low, Speed::Low);
 
     spawner.spawn(pps_led(pps, led).unwrap());
-    spawner.spawn(
-        emulator(Gnss { port: Port(gnss), reset: gnss_reset }, Port(onc), Board { watchdog }).unwrap(),
-    );
+    let gnss = Gnss { port: Port(gnss), reset: gnss_reset };
+    spawner.spawn(emulator(gnss, Port(onc), Board { watchdog }, personality(p.FLASH)).unwrap());
 }
 
 /// The watchdog stopped while a debugger halts the core, so flashing and
@@ -303,24 +306,18 @@ fn usart1_on_instrument_pins() {
     });
 }
 
-/// The Oncore the board presents, its personality (PLAN.md): the VP, six
-/// channels and eight from the first `@@Ea`; with the `vp-six`
-/// feature the six-channel VP alone; with `z3817a` the eight-channel VP
-/// from power-up; with `ut-plus` the UT Plus.
-const PRESETS: Identities = if cfg!(feature = "ut-plus") {
-    Identities::UT_PLUS
-} else if cfg!(feature = "z3817a") {
-    Identities::Z3817A
-} else if cfg!(feature = "vp-six") {
-    Identities::VP_SIX
-} else {
-    Identities::VP
-};
-/// How the engine powers up: with the `z3817a` feature as a 58503A
-/// leaves its engine, and deaf, for a Z3817A, which cannot command its
-/// receiver; otherwise as from the factory.
-const CONFIGURATION: Configuration =
-    if cfg!(feature = "z3817a") { Configuration::Z3817A } else { Configuration::FACTORY };
+/// Where the personality's record is, from flash's start: in its last page,
+/// which `bench/stm32boot.py` writes, and keeps images out of.
+const PERSONALITY_PAGE: u32 = (FLASH_SIZE - MAX_ERASE_SIZE) as u32;
+
+/// The Oncore the board presents, by the record in flash.
+fn personality(flash: Peri<'static, peripherals::FLASH>) -> Personality {
+    let mut record = [0; RECORD_LEN];
+    match Flash::new_blocking(flash).blocking_read(PERSONALITY_PAGE, &mut record) {
+        Ok(()) => Personality::from_record(&record),
+        Err(_) => Personality::default(),
+    }
+}
 
 /// The emulator's state, built at compile time: too large for the stack.
 static STATE: ConstStaticCell<State> = ConstStaticCell::new(State::new());
@@ -329,14 +326,14 @@ static STATE: ConstStaticCell<State> = ConstStaticCell::new(State::new());
 static IDENTITIES: ConstStaticCell<IdentityStore> = ConstStaticCell::new(IdentityStore::EMPTY);
 
 #[embassy_executor::task]
-async fn emulator(mut gnss: Gnss, mut onc: Instrument, board: Board) {
+async fn emulator(mut gnss: Gnss, mut onc: Instrument, board: Board, personality: Personality) {
     let identity = BoardIdentity::new(&embassy_stm32::uid::uid(), BUILD_YEAR, BUILD_MONTH, BUILD_DAY);
-    let identities = IDENTITIES.take().fill(&identity, PRESETS);
+    let identities = IDENTITIES.take().fill(&identity, personality.identities());
     let options = Options {
         identities,
         built_week: identity.built_week,
         module: ModuleSetup::Configure,
-        configuration: CONFIGURATION,
+        configuration: personality.configuration(),
     };
     match oncore_app::run(STATE.take(), options, &mut gnss, &mut onc, board).await {
         Exit::Reset => cortex_m::peripheral::SCB::sys_reset(),

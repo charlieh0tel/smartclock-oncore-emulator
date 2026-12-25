@@ -26,17 +26,6 @@ default = ["rtt"]
 # On a NUCLEO-C092RC: USART1 on the LQFP64's own PA9 and PA10, not
 # remapped from PA11 and PA12 (src/main.rs).
 nucleo = []
-# The UT Plus Oncore (R5122U1152, software 3.1) in place of the VP, for
-# the 58503B's and Z3816A's UT Plus path (PLAN.md).
-ut-plus = []
-# The six-channel VP alone (B1121P1114): the first @@Ea does not make it
-# eight, so a 58503A, 58503B or Z3816A meets a six-channel engine.
-vp-six = []
-# The Z3817A: the eight-channel VP powered up as a 58503A leaves its
-# engine (@@Ea, @@Bb, Time RAIM, fixing; smartclock-gps's
-# CONFIGURATION_58503A) and deaf, as the Z3817A cannot command its
-# receiver.
-z3817a = []
 # Events and panics over RTT for a debug probe (defmt).  Without it the
 # firmware logs nothing and halts on a panic: the production build,
 # `--no-default-features`.

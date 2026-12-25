@@ -6,6 +6,7 @@
 //! stack's top at the STM32C092's SRAM end with `nucleo`, and cuts the
 //! trace's first epochs for `examples/timing.rs`.
 
+use std::iter::once;
 use std::path::Path;
 use std::process::Command;
 use std::time::SystemTime;
@@ -49,27 +50,28 @@ fn main() {
 /// What starts the build identity, as `tools/board_serial.py` finds it.
 const BUILD_TAG: &str = "ONCORE-BUILD";
 /// The firmware's features that change what it is, as Cargo names them.
-const FEATURES: [&str; 5] = ["rtt", "nucleo", "ut-plus", "vp-six", "z3817a"];
+const FEATURES: [&str; 2] = ["rtt", "nucleo"];
+/// In the build identity: this firmware takes its personality from the
+/// record in flash, as `bench/stm32boot.py` looks for before it writes one.
+const EVERY_MODEL: &str = "models";
 /// What the sources this firmware is built from are, for `build_identity`
 /// to run again when any of them changes.
 const SOURCES: [&str; 6] =
     ["src", "Cargo.toml", "Cargo.lock", "../oncore-core", "../oncore-app", "../Cargo.lock"];
 
-/// `ONCORE_BUILD_ID`: the tag, the commit, the features (`vp` for none)
-/// and `date`, spaces between.
+/// `ONCORE_BUILD_ID`: the tag, the commit, [`EVERY_MODEL`] and the
+/// features, and `date`, spaces between.
 fn build_identity(date: &str) {
     let commit =
         git(&["describe", "--always", "--dirty", "--abbrev=12", "--exclude=*"]).unwrap_or_else(|| {
             println!("cargo:warning=no git commit for the build identity: unknown");
             "unknown".to_owned()
         });
-    let features: Vec<&str> = FEATURES
+    let features = FEATURES
         .into_iter()
-        .filter(|f| {
-            std::env::var_os(format!("CARGO_FEATURE_{}", f.to_uppercase().replace('-', "_"))).is_some()
-        })
-        .collect();
-    let features = if features.is_empty() { "vp".to_owned() } else { features.join(",") };
+        .filter(|f| std::env::var_os(format!("CARGO_FEATURE_{}", f.to_uppercase())).is_some());
+    let features: Vec<&str> = once(EVERY_MODEL).chain(features).collect();
+    let features = features.join(",");
     println!("cargo:rustc-env=ONCORE_BUILD_ID={BUILD_TAG} {commit} {features} {date}");
     for source in SOURCES {
         println!("cargo:rerun-if-changed={source}");

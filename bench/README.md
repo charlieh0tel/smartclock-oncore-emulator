@@ -59,7 +59,15 @@ empty at power-on and the part starts its ROM bootloader.  For parts
   `firmware/tools/board_serial.py` does over SWD: the check for a
   board with no debug probe.  About 20 s with the knock for a 110 KB
   image; a flash with none is read to its end, about 50 s, and exits 1.
-- `--go` starts the firmware after `write` or `build` (the emulator's
+- `model` prints the board's model setting, the Oncore it presents;
+  `--model vp|z3817a|ut-plus|vp-six` sets it, the firmware left alone.
+  With none set the board is the VP (PLAN.md, "The personality").
+  `write` prints the setting before the erase and writes it back, or
+  sets another with `--model`; after a `write` that broke off, give it
+  again.  Firmware that takes no setting (fw-v1.0.0 and before, a model
+  to a build) is refused `--model`, and written over a board with a
+  setting, loses it.
+- `--go` starts the firmware after `write`, `build` or `model` (the emulator's
   resets itself out of the bootloader's state); without it,
   power-cycle the board.  A blank board's first flash needs a power
   cycle, not `--go`.  The knock restarts the board: bench only, never

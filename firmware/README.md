@@ -32,16 +32,15 @@ cd ../..   # the repository root
 make lint                      # formatting, clippy on every build, ruff, mypy and pytest, shellcheck, stack frames 1.5 KB at most
 make flash                     # the production build onto the board on the probe
 make flash-rtt                 # the logging build, staying attached for its log
-make flash-ut-plus             # the production build as the UT Plus (58503B, Z3816A)
-make flash-vp-six             # the production build as the six-channel VP alone
-make flash-z3817a              # the production build for a Z3817A, set up as a 58503A's
-make images                    # each model's production image, ELF and .bin, and SHA256SUMS
+make images                    # the production image, ELF and .bin, and SHA256SUMS
 ```
 
 The firmware presents a B1121P1114 (six channels, the Z380x's) from
-power-on and a B4121P1115 (eight, the 58503A's) from the first `@@Ea`;
-`-F vp-six` the B1121P1114 alone, `-F ut-plus` the UT Plus
-R5122U1152 (58503B, Z3816A), `-F z3817a` a Z3817A's.
+power-on and a B4121P1115 (eight, the 58503A's) from the first `@@Ea`,
+unless a record in flash sets another model: `vp-six` the B1121P1114
+alone, `ut-plus` the UT Plus R5122U1152 (58503B, Z3816A), `z3817a` a
+Z3817A's.  `bench/stm32boot.py model --model MODEL` sets it
+(`bench/README.md`; PLAN.md, "The personality").
 `-F nucleo` builds for a NUCLEO-C092RC: the instrument's port (USART1) on
 PA9 and PA10, the module's (USART2) on the ST-LINK's virtual COM port,
 the stack at the C092's 30 KB end; flash it with `probe-rs run --chip
@@ -49,8 +48,9 @@ STM32C092RCTx`.
 
 ## Updating a board
 
-A release image (`oncore-fw-*.bin` from the GitHub release, or `make
+The release image (`oncore-fw-*.bin` from the GitHub release, or `make
 images`) goes on over J3 or the jig's USB through the STM32's ROM
 bootloader, with no debug probe: `bench/stm32boot.py write --knock
---go DEVICE IMAGE.bin` (`bench/README.md`).  Bench only, never in an
+--go DEVICE IMAGE.bin` (`bench/README.md`), which keeps the board's
+model.  Bench only, never in an
 instrument.  Over SWD: `make flash`.

@@ -125,7 +125,7 @@ board (a `ut-plus` feature) and by `oncore-host --model ut-plus`.
 - Tested against the images in emulation (oncore-host, a gpsd source, 2026-11-12):
   the 58503B on the UT Plus path locked at 134 s, on the VP path at
   129 s; the Z3816A at 138 s and 144 s; every command answered.  Next:
-  the board's `ut-plus` build on the jig.
+  the board as `ut-plus` on the jig.
 
 ## Board update: U2 is the STM32C091FCP6
 
@@ -156,10 +156,10 @@ the firmware needs.
 - Next board: J4 on the TC2030 footprint with retention holes, for the
   legged cable, in place of `Tag-Connect_TC2030-IDC-NL`.  Check the holes
   clear what is around J4.
-- Next board: consider a DIP switch or solder jumpers on spare GPIOs
-  for the model (VP, six-channel VP, Z3817A, UT Plus), read at power-up
-  in place of the build features (`make flash-ut-plus`,
-  `flash-vp-six`, `flash-z3817a`).  Check which of U2's pins are free.
+- Next board: a 2-way DIP switch for the model, on PA6 and PA7 (U2 pins
+  13 and 14, free on rev 1.0.0), to ground, the pull-ups U2's own, read
+  at power-up.  Any switch on overrides the record in flash (PLAN.md,
+  "The personality"); all off leaves it to the record.
 
 TSSOP20 parts that fit U2's footprint and pin use, with JLCPCB stock on
 2026-10-27.  The STM32C09x pinout is from DS14720 (one figure for the

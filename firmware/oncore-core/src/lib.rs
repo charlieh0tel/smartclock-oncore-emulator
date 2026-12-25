@@ -15,6 +15,7 @@ pub mod gnss;
 pub mod identity;
 pub mod module;
 pub mod nav;
+pub mod personality;
 pub mod receiver;
 pub mod record;
 pub mod sky;
