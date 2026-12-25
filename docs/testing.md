@@ -34,7 +34,7 @@ The board on the jig in place of the instrument's VP Oncore, against
 each instrument's image in emulation from power-on, warm-up skipped, a
 fresh copy of its EEPROM (`docs/emu-board-bring-up.md`).  Lock,
 tracking and relock are the run of every image of 2026-12-24 and 25
-(smartclock 1042ad8, gps-wire v0.2.0), on a LEA-M8T: each build flashed, lock, 15 minutes locked,
+(smartclock v1.11.5, gps-wire v0.2.0), on a LEA-M8T: each build flashed, lock, 15 minutes locked,
 `*TST?`, relock.
 
 | Check | Z3801A 3543 | Z3805A 3543B | 58503A 3704 | 58503B 1.01.04 | Z3816A 4001 | Z3817A 3752 |
