@@ -66,7 +66,8 @@ empty at power-on and the part starts its ROM bootloader.  For parts
   sets another with `--model`; after a `write` that broke off, give it
   again.  Firmware that takes no setting (fw-v1.0.0 and before, a model
   to a build) is refused `--model`, and written over a board with a
-  setting, loses it.
+  setting, loses it.  A refusal leaves flash as it was and exits 1;
+  Go, and with `--relay` the instrument's reset, still follow.
 - `--go` starts the firmware after `write`, `build` or `model` (the emulator's
   resets itself out of the bootloader's state); without it,
   power-cycle the board.  A blank board's first flash needs a power

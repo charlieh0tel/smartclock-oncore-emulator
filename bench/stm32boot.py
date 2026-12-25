@@ -172,6 +172,10 @@ class BootloaderError(Exception):
     """The bootloader refused or did not answer."""
 
 
+class RefusalError(Exception):
+    """What was asked does not suit the board or the image; the flash is as it was."""
+
+
 def knocked(port: Port, wait_s: float = ECHO_WAIT_S, lead: bytes = b"") -> bool:
     """Sends `lead` and the knock on `port` and whether the knock's echo came back within
     `wait_s`."""
@@ -399,10 +403,10 @@ def described(model: Model | None) -> str:
 def write_image(boot: Bootloader, image: bytes, model: Model | None) -> None:
     """Writes `image` with `model`'s record, or, none given, the one flash has."""
     if len(image) > MODEL_ADDRESS - FLASH:
-        raise BootloaderError(f"the image, {len(image)} bytes, runs into the model's page")
+        raise RefusalError(f"the image, {len(image)} bytes, runs into the model's page")
     aware = takes_model(identity_in(image) or "")
     if model is not None and not aware:
-        raise BootloaderError("the image takes no model from flash: leave out --model")
+        raise RefusalError("the image takes no model from flash: leave out --model")
     held = boot.model()
     print(f"its model: {described(held)}", flush=True)
     kept = (model or held) if aware else None
@@ -417,19 +421,13 @@ def write_image(boot: Bootloader, image: bytes, model: Model | None) -> None:
 def change_model(boot: Bootloader, model: Model) -> None:
     """Sets the model of a board whose firmware takes it."""
     if not takes_model(boot.build_identity() or ""):
-        raise BootloaderError("its firmware takes no model from flash: write one that does")
+        raise RefusalError("its firmware takes no model from flash: write one that does")
     boot.set_model(model)
     print(f"its model now: {model}")
 
 
-def run(
-    boot: Bootloader, action: str, image: Path | None, go: bool, model: Model | None = None
-) -> bool:
-    """`action` on the synced bootloader `boot`, then Go if `go`; whether it found what it
-    looked for."""
-    boot.connect()
-    print(f"product ID {boot.product_id():#05x}")
-    found = True
+def act(boot: Bootloader, action: str, image: Path | None, model: Model | None) -> bool:
+    """`action` on the synced bootloader `boot`; whether it found what it looked for."""
     if action == "write" and image is not None:
         write_image(boot, image.read_bytes(), model)
     elif action == "model" and model is not None:
@@ -438,8 +436,23 @@ def run(
         print(f"its model: {described(boot.model())}")
     elif action == "build":
         identity = boot.build_identity()
-        found = identity is not None
-        print(f"its build: {identity}" if found else "its build: none in flash")
+        print(f"its build: {identity or 'none in flash'}")
+        return identity is not None
+    return True
+
+
+def run(
+    boot: Bootloader, action: str, image: Path | None, go: bool, model: Model | None = None
+) -> bool:
+    """`action` on the bootloader `boot`, then Go if `go`, a refused action's too: its flash is
+    as it was.  Whether the action was done and found what it looked for."""
+    boot.connect()
+    print(f"product ID {boot.product_id():#05x}")
+    try:
+        done = act(boot, action, image, model)
+    except RefusalError as e:
+        print(f"refused: {e}", file=sys.stderr, flush=True)
+        done = False
     if go:
         if not boot.has_firmware():
             raise BootloaderError("flash holds no firmware to start: write it")
@@ -447,7 +460,7 @@ def run(
         print("started", flush=True)
     elif action != "id":
         print("power-cycle the board to start it")
-    return found
+    return done
 
 
 RELAY_LEFT = (
