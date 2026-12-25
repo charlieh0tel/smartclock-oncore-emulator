@@ -297,8 +297,8 @@ Z3805A (3543B) first, whose message tables are the same apart from
 addresses, then the 58503A (3633, 3704).  `docs/testing.md` has what it
 is tested against.
 
-The emulator presents one Oncore model, chosen at build time, its
-personality.  The VP reference's model numbers (p. 2) and the engines
+The emulator presents one Oncore model, set in flash, its
+personality ("The personality", below).  The VP reference's model numbers (p. 2) and the engines
 on the bench (smartclockmon `docs/firmware/gps.md`) give two:
 
 | Model | What it is | Software | Seen in |
@@ -307,13 +307,35 @@ on the bench (smartclockmon `docs/firmware/gps.md`) give two:
 | B4121P1115 | 8-channel VP (B4) | 8.8, options IB | 58503A |
 | R5122U1152 | UT Plus, 8 channels | 3.1 | 58503B, Z3816A (their UT Plus path) |
 
+### The personality
+
+One image holds every model; a record in flash's last 2 KB page
+(`0x0803f800`) says which the board is, read once at power-up
+(`oncore-core/src/personality.rs`):
+
+| Model | Code | What it is |
+|---|---|---|
+| `vp` | 0 | the B1121P1114, and the B4121P1115 from the first `@@Ea` |
+| `z3817a` | 1 | the B4121P1115 as a 58503A sets up its own, for a Z3817A, which cannot command its receiver (`--initial-config`, below) |
+| `ut-plus` | 2 | the R5122U1152 |
+| `vp-six` | 3 | the B1121P1114 alone, which the first `@@Ea` leaves six |
+
+- **Record:** `ONCORE-MODEL`, the code, its complement, two erased
+  bytes.  Erased, damaged or with another code, the board is the `vp`.
+- **Written by `bench/stm32boot.py`** through the ROM bootloader, with the
+  firmware stopped: the firmware never erases or writes its own flash.
+  Its `write` mass-erases, so it reads the record first and writes it
+  back; another tool's mass erase leaves a `vp`.
+- **A `write` broken off** has lost the record: it prints the model
+  before the erase, to give again with `--model`.
+
 The Z380x images speak only the six-channel messages.  The 58503A
 images take either and switch to the eight-channel ones once the
 engine sends `@@Ea`.  The model sets the `@@Cj` identity and the
 channel count, and so which messages it answers.  One firmware serves
 both: the engine is the B1121P1114 from power-on and the B4121P1115
-from the first `@@Ea`, in RAM until power-off.  The UT Plus is the
-other personality, chosen at build time (TODO.md, "UT Plus"): the
+from the first `@@Ea`, in RAM until power-off.  The UT Plus is
+another personality (TODO.md, "UT Plus"): the
 58503B and Z3816A take their UT Plus path when `@@Cj`'s model line has
 an `R` as its 12th character, and at software 3.0 or later send `@@Am`
 and query `@@Gj` (smartclock's reading of the images).  Its model is a
@@ -765,7 +787,7 @@ must run with those images, so the tests check against them too.
   included, over a power cycle (`docs/vp-on-jig.md`, "The mask angle"),
   and smartclock-gps's engine takes it as `Options::saved`
   (`oncore-core`'s `emulator::Configuration`): the host takes
-  `--initial-config`, the firmware the `z3817a` feature, the 58503A's,
+  `--initial-config`, the firmware the `z3817a` model, the 58503A's,
   smartclock-gps's `CONFIGURATION_58503A`, with the engine deaf.  A
   preset is a SmartClock's own configuration (smartclock
   `docs/firmware/oncore/`, the init scripts; `gps.md`, "Time RAIM", the
@@ -799,7 +821,8 @@ must run with those images, so the tests check against them too.
 - Build with `cargo build --release` in `oncore-fw`; `cargo run
   --release` flashes over SWD with probe-rs.  The image carries its
   build identity, `ONCORE-BUILD`, the commit (`git describe --always
-  --dirty`), the features and the date, NUL-padded to 96 bytes in
+  --dirty`), `models` (it takes its model from flash) and the
+  features, and the date, NUL-padded to 96 bytes in
   flash and logged over RTT at start; the instrument never sees it
   (`@@Cj` stays a real Oncore's).  `tools/board_serial.py`, run by
   each `make flash` target, prints it from the board's flash before
@@ -807,15 +830,10 @@ must run with those images, so the tests check against them too.
   bootloader, after the knock, for a board with no debug probe.  The
   Makefile sets `SOURCE_DATE_EPOCH` to the commit's date, so a commit builds the same image every time and a board's
   flash can be compared with it byte for byte.  `make images` builds
-  each model's production image; CI keeps them from every run as an
+  the production image; CI keeps it from every run as an
   artifact and publishes a tag's as its GitHub release, so the image
   flashed is one CI built.  The release profile
-  optimizes for size.  `ut-plus` builds the UT Plus (R5122U1152) in
-  place of the VP (`make flash-ut-plus`).  `vp-six` builds the
-  six-channel VP alone, which the first `@@Ea` leaves six, for a
-  58503A, 58503B or Z3816A with a B1121P1114 (`make flash-vp-six`).  `z3817a` sets the VP up at
-  start as a 58503A sets up its own, for a Z3817A, which cannot command
-  its receiver (`--initial-config`, below; `make flash-z3817a`).  The default features are the B1121P1114 and
+  optimizes for size.  The default feature is
   `rtt`, events and panics over RTT (defmt) for a debug probe; the
   production build leaves `rtt` out, logs nothing and halts on a panic:
   `cargo build --release --no-default-features`.  `nucleo` leaves out USART1's remap from PA11 and
