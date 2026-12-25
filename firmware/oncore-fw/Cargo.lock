@@ -966,7 +966,7 @@ checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
 [[package]]
 name = "smartclock-gps"
 version = "1.11.5"
-source = "git+https://github.com/charlieh0tel/smartclock?rev=1042ad819c77b070dc4e6e683f05a623eb2f479f#1042ad819c77b070dc4e6e683f05a623eb2f479f"
+source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.5#1206b03dcfe53effd5e6e0445faf9f2856f851f4"
 dependencies = [
  "gps-types",
  "motorola-oncore",
@@ -976,7 +976,7 @@ dependencies = [
 [[package]]
 name = "smartclock-gps-ublox"
 version = "1.11.5"
-source = "git+https://github.com/charlieh0tel/smartclock?rev=1042ad819c77b070dc4e6e683f05a623eb2f479f#1042ad819c77b070dc4e6e683f05a623eb2f479f"
+source = "git+https://github.com/charlieh0tel/smartclock?tag=v1.11.5#1206b03dcfe53effd5e6e0445faf9f2856f851f4"
 dependencies = [
  "gps-types",
  "smartclock-gps",

@@ -12,8 +12,8 @@ embedded-io-async = { version = "0.7.0", features = ["std"] }
 oncore-app = { version = "0.1.0", path = "../oncore-app" }
 oncore-core = { version = "0.1.0", path = "../oncore-core" }
 motorola-oncore = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
-smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", rev = "1042ad819c77b070dc4e6e683f05a623eb2f479f", version = "1.11.4" }
-smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", rev = "1042ad819c77b070dc4e6e683f05a623eb2f479f", version = "1.11.4" }
+smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.5", version = "1.11.5" }
+smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.5", version = "1.11.5" }
 ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
 tokio = { version = "1.54.1", features = ["rt", "macros", "time", "io-util", "net", "sync"] }
 tokio-serial = "5.5.0"

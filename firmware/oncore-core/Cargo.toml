@@ -8,8 +8,8 @@ license.workspace = true
 gps-types = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
 libm = "0.2.16"
 motorola-oncore = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
-smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", rev = "1042ad819c77b070dc4e6e683f05a623eb2f479f", version = "1.11.4" }
-smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", rev = "1042ad819c77b070dc4e6e683f05a623eb2f479f", version = "1.11.4" }
+smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.5", version = "1.11.5" }
+smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", tag = "v1.11.5", version = "1.11.5" }
 ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
 
 [lints]
