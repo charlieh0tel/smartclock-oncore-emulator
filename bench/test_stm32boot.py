@@ -514,10 +514,13 @@ def test_a_damaged_record_is_none() -> None:
     assert Bootloader(fake).model() is None
 
 
-def test_firmware_that_takes_no_model_is_not_given_one() -> None:
+def test_firmware_that_takes_no_model_is_not_given_one_and_starts_again(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     fake = board(IDENTITY)
-    with pytest.raises(BootloaderError, match="takes no model"):
-        stm32boot.run(Bootloader(fake), "model", None, go=False, model=Model.Z3817A)
+    assert not stm32boot.run(Bootloader(fake), "model", None, go=True, model=Model.Z3817A)
+    assert "refused: its firmware takes no model" in capsys.readouterr().err
+    assert fake.started == FLASH
     assert record_in(fake) == bytes([stm32boot.ERASED]) * stm32boot.MODEL_RECORD_LEN
 
 
@@ -549,18 +552,22 @@ def test_an_image_that_takes_no_model_drops_it_and_says_so(
     fake = board(AWARE_IDENTITY, Model.Z3817A)
     image = tmp_path / "image.bin"
     image.write_bytes(image_with(IDENTITY))
-    with pytest.raises(BootloaderError, match="takes no model"):
-        stm32boot.run(Bootloader(fake), "write", image, go=False, model=Model.VP)
+    assert not stm32boot.run(Bootloader(fake), "write", image, go=True, model=Model.VP)
+    assert "refused: the image takes no model" in capsys.readouterr().err
     assert not fake.erased
+    assert fake.started == FLASH
     assert stm32boot.run(Bootloader(fake), "write", image, go=False)
     assert Bootloader(fake).model() is None
     assert "the setting is gone" in capsys.readouterr().out
 
 
-def test_an_image_into_the_model_s_page_is_refused_before_the_erase(tmp_path: Path) -> None:
+def test_an_image_into_the_model_s_page_is_refused_before_the_erase(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     fake = board(AWARE_IDENTITY, Model.Z3817A)
     image = tmp_path / "image.bin"
     image.write_bytes(bytes(stm32boot.MODEL_ADDRESS - FLASH + 1))
-    with pytest.raises(BootloaderError, match="runs into"):
-        stm32boot.run(Bootloader(fake), "write", image, go=False)
+    assert not stm32boot.run(Bootloader(fake), "write", image, go=True)
+    assert "runs into" in capsys.readouterr().err
     assert not fake.erased
+    assert fake.started == FLASH
