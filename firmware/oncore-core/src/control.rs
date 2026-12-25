@@ -175,6 +175,21 @@ fn altitude_hold(settings: &Settings) -> ModuleRequest {
 
 #[cfg(test)]
 mod tests {
+    use motorola_oncore::framing;
+    use motorola_oncore::framing::MessageId;
+    use motorola_oncore::framing::OVERHEAD;
+    use motorola_oncore::message;
+    use motorola_oncore::message::AD_LATITUDE;
+    use motorola_oncore::message::AG_MASK_ANGLE;
+    use motorola_oncore::message::AS_HOLD_POSITION;
+    use motorola_oncore::message::AT_POSITION_HOLD;
+    use motorola_oncore::message::AU_ALTITUDE_HOLD_HEIGHT;
+    use motorola_oncore::message::AV_ALTITUDE_HOLD;
+    use motorola_oncore::message::AW_TIME_MODE;
+    use motorola_oncore::message::AZ_CABLE_DELAY;
+    use motorola_oncore::message::BN_TIME_RAIM;
+    use motorola_oncore::message::CF_SET_TO_DEFAULTS;
+    use motorola_oncore::message::MAX_COMMAND;
     use smartclock_gps::engine::Engine;
     use smartclock_gps::engine::Options;
     use smartclock_gps::engine::Output;
@@ -183,20 +198,6 @@ mod tests {
     use smartclock_gps::engine::settings::HeightKind;
     use smartclock_gps::engine::settings::Location;
     use smartclock_gps::engine::settings::TimeBase;
-    use smartclock_gps::oncore;
-    use smartclock_gps::oncore::AD_LATITUDE;
-    use smartclock_gps::oncore::AG_MASK_ANGLE;
-    use smartclock_gps::oncore::AS_HOLD_POSITION;
-    use smartclock_gps::oncore::AT_POSITION_HOLD;
-    use smartclock_gps::oncore::AU_ALTITUDE_HOLD_HEIGHT;
-    use smartclock_gps::oncore::AV_ALTITUDE_HOLD;
-    use smartclock_gps::oncore::AW_TIME_MODE;
-    use smartclock_gps::oncore::AZ_CABLE_DELAY;
-    use smartclock_gps::oncore::BN_TIME_RAIM;
-    use smartclock_gps::oncore::CF_SET_TO_DEFAULTS;
-    use smartclock_gps::oncore::MAX_COMMAND;
-    use smartclock_gps::oncore::MessageId;
-    use smartclock_gps::oncore::OVERHEAD;
     use smartclock_gps::record::Record;
     use smartclock_gps::units;
 
@@ -293,7 +294,7 @@ mod tests {
         /// The requests command `id` with `data` makes.
         fn command(&mut self, id: MessageId, data: &[u8]) -> Vec<ModuleRequest> {
             let mut frame = [0; MAX_COMMAND];
-            let n = oncore::encode(id, data, &mut frame).expect("room");
+            let n = framing::encode(id, data, &mut frame).expect("room");
             let events = self.engine.receive(&frame[..n], &self.record, units::Milliseconds(0), &mut Discard);
             let pulsing = self.engine.pulsing(&self.record);
             let mut out = Vec::new();
@@ -423,7 +424,7 @@ mod tests {
     #[test]
     fn the_pulse_follows_the_engine_s_rule() {
         let mut b = Bench::new();
-        let length = oncore::command_length(BN_TIME_RAIM).expect("a VP command");
+        let length = message::command_length(BN_TIME_RAIM).expect("a VP command");
         let mut setup = vec![0; length - OVERHEAD];
         setup[1] = ON;
         setup[2..PULSE_MODE_OFFSET].copy_from_slice(&ALARM_LIMIT.to_be_bytes());

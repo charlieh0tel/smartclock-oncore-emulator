@@ -241,20 +241,20 @@ impl Epochs for Emulator {
 
 #[cfg(test)]
 mod tests {
+    use motorola_oncore::framing;
+    use motorola_oncore::framing::MessageId;
+    use motorola_oncore::message::AG_MASK_ANGLE;
+    use motorola_oncore::message::BA_POSITION_STATUS;
+    use motorola_oncore::message::CF_SET_TO_DEFAULTS;
+    use motorola_oncore::message::CG_FIX_MODE;
+    use motorola_oncore::message::EA_POSITION_STATUS;
+    use motorola_oncore::message::EN_TIME_RAIM;
+    use motorola_oncore::message::MAX_COMMAND;
+    use motorola_oncore::message::TA_DCXO;
     use smartclock_gps::engine::Output;
     use smartclock_gps::engine::ReceiverControl;
     use smartclock_gps::engine::identity::VP_EIGHT;
     use smartclock_gps::engine::identity::VP_SIX;
-    use smartclock_gps::oncore;
-    use smartclock_gps::oncore::AG_MASK_ANGLE;
-    use smartclock_gps::oncore::BA_POSITION_STATUS;
-    use smartclock_gps::oncore::CF_SET_TO_DEFAULTS;
-    use smartclock_gps::oncore::CG_FIX_MODE;
-    use smartclock_gps::oncore::EA_POSITION_STATUS;
-    use smartclock_gps::oncore::EN_TIME_RAIM;
-    use smartclock_gps::oncore::MAX_COMMAND;
-    use smartclock_gps::oncore::MessageId;
-    use smartclock_gps::oncore::TA_DCXO;
     use smartclock_gps::units;
     use smartclock_gps::units::Milliseconds;
 
@@ -306,7 +306,7 @@ mod tests {
 
     fn frame(id: MessageId, data: &[u8]) -> Vec<u8> {
         let mut b = [0; MAX_COMMAND];
-        let n = oncore::encode(id, data, &mut b).unwrap();
+        let n = framing::encode(id, data, &mut b).unwrap();
         b[..n].to_vec()
     }
 

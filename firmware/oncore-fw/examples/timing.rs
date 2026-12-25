@@ -26,6 +26,14 @@ use embassy_stm32::rcc::HsiKerDiv;
 use embassy_stm32::rcc::HsiSysDiv;
 use embassy_time::Duration;
 use embassy_time::Instant;
+use motorola_oncore::framing;
+use motorola_oncore::framing::MessageId;
+use motorola_oncore::message::BA_POSITION_STATUS;
+use motorola_oncore::message::BB_VISIBLE_SATELLITES;
+use motorola_oncore::message::BH_CORRECTION_OUTPUT;
+use motorola_oncore::message::BN_TIME_RAIM;
+use motorola_oncore::message::CG_FIX_MODE;
+use motorola_oncore::message::MAX_COMMAND;
 use oncore_core::emulator::Configuration;
 use oncore_core::emulator::Emulator;
 use oncore_core::emulator::SELECT_EPOCHS;
@@ -35,14 +43,6 @@ use oncore_core::module::Module;
 use panic_probe as _;
 use smartclock_gps::engine::Output;
 use smartclock_gps::engine::ReceiverControl;
-use smartclock_gps::oncore;
-use smartclock_gps::oncore::BA_POSITION_STATUS;
-use smartclock_gps::oncore::BB_VISIBLE_SATELLITES;
-use smartclock_gps::oncore::BH_CORRECTION_OUTPUT;
-use smartclock_gps::oncore::BN_TIME_RAIM;
-use smartclock_gps::oncore::CG_FIX_MODE;
-use smartclock_gps::oncore::MAX_COMMAND;
-use smartclock_gps::oncore::MessageId;
 use smartclock_gps::units::Milliseconds;
 use static_cell::ConstStaticCell;
 use ublox_ubx::message::NAV_EOE;
@@ -74,7 +74,7 @@ impl Output for Discard {
 /// Sends `id` with `data` to the emulator.
 fn command(emulator: &mut Emulator, id: MessageId, data: &[u8]) {
     let mut frame = [0u8; MAX_COMMAND];
-    if let Ok(n) = oncore::encode(id, data, &mut frame) {
+    if let Ok(n) = framing::encode(id, data, &mut frame) {
         emulator.command(&frame[..n], Milliseconds(0), &mut Discard, &mut |_| {});
     }
 }

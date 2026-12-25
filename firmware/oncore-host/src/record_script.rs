@@ -8,9 +8,9 @@
 use std::fmt::Write as _;
 use std::io::Write;
 
+use motorola_oncore::framing::Deframer;
+use motorola_oncore::framing::OVERHEAD;
 use oncore_app::command_length;
-use smartclock_gps::oncore::Deframer;
-use smartclock_gps::oncore::OVERHEAD;
 
 use crate::EndOfEpoch;
 
@@ -63,9 +63,9 @@ impl<W: Write> Recorder<W> {
 
 #[cfg(test)]
 mod tests {
-    use smartclock_gps::oncore;
-    use smartclock_gps::oncore::BB_VISIBLE_SATELLITES;
-    use smartclock_gps::oncore::CJ_RECEIVER_ID;
+    use motorola_oncore::framing;
+    use motorola_oncore::message::BB_VISIBLE_SATELLITES;
+    use motorola_oncore::message::CJ_RECEIVER_ID;
     use ublox_ubx::frame::encode;
     use ublox_ubx::message::NAV_EOE;
 
@@ -77,9 +77,9 @@ mod tests {
     /// `@@Bb`'s mode, on change.
     const ON_CHANGE: u8 = 1;
 
-    fn oncore_frame(id: oncore::MessageId, data: &[u8]) -> Vec<u8> {
+    fn oncore_frame(id: framing::MessageId, data: &[u8]) -> Vec<u8> {
         let mut f = [0u8; ROOM];
-        let n = oncore::encode(id, data, &mut f).unwrap();
+        let n = framing::encode(id, data, &mut f).unwrap();
         f[..n].to_vec()
     }
 

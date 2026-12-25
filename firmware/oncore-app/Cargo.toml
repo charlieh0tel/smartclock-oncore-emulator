@@ -9,8 +9,9 @@ embassy-futures = "0.1.2"
 embassy-time = "0.5.1"
 embedded-io-async = "0.7.0"
 oncore-core = { version = "0.1.0", path = "../oncore-core" }
-smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", rev = "d5928a78379ae6e9c39b710d76a650b3ef7d2488", version = "1.11.4" }
-smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", rev = "d5928a78379ae6e9c39b710d76a650b3ef7d2488", version = "1.11.4" }
+motorola-oncore = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
+smartclock-gps = { git = "https://github.com/charlieh0tel/smartclock", rev = "1042ad819c77b070dc4e6e683f05a623eb2f479f", version = "1.11.4" }
+smartclock-gps-ublox = { git = "https://github.com/charlieh0tel/smartclock", rev = "1042ad819c77b070dc4e6e683f05a623eb2f479f", version = "1.11.4" }
 ublox-ubx = { git = "https://github.com/charlieh0tel/gps-wire", tag = "v0.2.0", version = "0.2.0" }
 
 [dev-dependencies]

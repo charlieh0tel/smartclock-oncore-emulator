@@ -265,6 +265,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "motorola-oncore"
+version = "0.2.0"
+source = "git+https://github.com/charlieh0tel/gps-wire?tag=v0.2.0#aeb09351914f3d3006fde8b2da627054a2d93fa2"
+dependencies = [
+ "gps-types",
+ "thiserror",
+]
+
+[[package]]
 name = "nb"
 version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -309,6 +318,7 @@ dependencies = [
  "embassy-futures",
  "embassy-time",
  "embedded-io-async",
+ "motorola-oncore",
  "oncore-core",
  "smartclock-gps",
  "smartclock-gps-ublox",
@@ -321,6 +331,7 @@ version = "0.1.0"
 dependencies = [
  "gps-types",
  "libm",
+ "motorola-oncore",
  "smartclock-gps",
  "smartclock-gps-ublox",
  "ublox-ubx",
@@ -332,6 +343,7 @@ version = "0.1.0"
 dependencies = [
  "embassy-time",
  "embedded-io-async",
+ "motorola-oncore",
  "oncore-app",
  "oncore-core",
  "smartclock-gps",
@@ -391,16 +403,18 @@ dependencies = [
 
 [[package]]
 name = "smartclock-gps"
-version = "1.11.4"
-source = "git+https://github.com/charlieh0tel/smartclock?rev=d5928a78379ae6e9c39b710d76a650b3ef7d2488#d5928a78379ae6e9c39b710d76a650b3ef7d2488"
+version = "1.11.5"
+source = "git+https://github.com/charlieh0tel/smartclock?rev=1042ad819c77b070dc4e6e683f05a623eb2f479f#1042ad819c77b070dc4e6e683f05a623eb2f479f"
 dependencies = [
+ "gps-types",
+ "motorola-oncore",
  "thiserror",
 ]
 
 [[package]]
 name = "smartclock-gps-ublox"
-version = "1.11.4"
-source = "git+https://github.com/charlieh0tel/smartclock?rev=d5928a78379ae6e9c39b710d76a650b3ef7d2488#d5928a78379ae6e9c39b710d76a650b3ef7d2488"
+version = "1.11.5"
+source = "git+https://github.com/charlieh0tel/smartclock?rev=1042ad819c77b070dc4e6e683f05a623eb2f479f#1042ad819c77b070dc4e6e683f05a623eb2f479f"
 dependencies = [
  "gps-types",
  "smartclock-gps",

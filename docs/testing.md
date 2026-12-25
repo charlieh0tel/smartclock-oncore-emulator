@@ -33,25 +33,24 @@ emulation, against `oncore-host` and the board.
 The board on the jig in place of the instrument's VP Oncore, against
 each instrument's image in emulation from power-on, warm-up skipped, a
 fresh copy of its EEPROM (`docs/emu-board-bring-up.md`).  Lock,
-tracking and relock are the run of every image of 2026-11-16 (095ad35,
-smartclock-gps cb968ece): each build flashed, lock, 15 minutes locked,
+tracking and relock are the run of every image of 2026-12-24 and 25
+(smartclock 1042ad8, gps-wire v0.2.0), on a LEA-M8T: each build flashed, lock, 15 minutes locked,
 `*TST?`, relock.
 
 | Check | Z3801A 3543 | Z3805A 3543B | 58503A 3704 | 58503B 1.01.04 | Z3816A 4001 | Z3817A 3752 |
 |---|---|---|---|---|---|---|
-| Power-on to lock, VP | 298 s | 266 s | 141 s | 140 s | 144 s | 862 s, 592 s of it the oven warm-up |
-| Power-on to lock, `vp-six` | | | 153 s | 152 s | 156 s | |
-| Power-on to lock, `ut-plus` | | | | 129 s | 138 s | |
-| Tracking, VP | 6 | 6 | 6 | 7 | 8 | 8 |
-| `*TST?`, relock, VP | 184 s | 191 s | 153 s | 137 s | 157 s | 627 s |
+| Power-on to lock, VP | 171 s | 172 s | 140 s | 141 s | 152 s | 391 s, `z3817a` build |
+| Power-on to lock, `vp-six` | | | 154 s | 153 s | 162 s | |
+| Power-on to lock, `ut-plus` | | | | 133 s | 141 s | |
+| Tracking, VP | 6 | 6 | 8 | 8 | 7 | 8 |
+| `*TST?`, relock, VP | 192 s | 183 s | 153 s | 143 s | 162 s | 398 s |
 | Longest run, locked throughout | 7 h | not yet | 3 h | 2.7 h | not yet | not yet |
 | GPS week boundary | not run | not run | not run | locked through it, date right, on the board | not run | not run |
 | Date, `:PTIMe:DATE?` ("The date") | right from 159 s | right from 165 s | right from 135 s | right from 141 s | right from 135 s | right from 376 s, `z3817a` build |
 | Self Test, GPS Rcv | OK, OK | OK, OK | OK, OK | OK, OK | OK, OK | OK, OK |
 | `:SYST:ERR?`, alarms locked | no error, none | no error, none | no error, none | no error, none | no error, none | no error, none |
 
-Lock times are from power-on with the warm-up skipped (the Z3817A's
-oven warm-up kept), `:SYST:STAT?` polled continuously; the Z3816A with
+Lock times are from power-on with the warm-up skipped, `:SYST:STAT?` polled continuously; the Z3816A with
 its time code off.  The 58503B and Z3816A surveys
 advance about 0.8 % a minute.  The Z38xx
 images pass through coarse frequency adjust, phase alignment and leap

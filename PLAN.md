@@ -455,11 +455,11 @@ must run with those images, so the tests check against them too.
 
 - **`oncore-core`:** the translation, `no_std` with no allocation,
   tested on the host with `cargo test`.  Oncore binary framing, the
-  message IDs and the deframer come from smartclock's `smartclock-gps`
-  (its `oncore` module), a git dependency the manifests pin, the
-  first step of moving the engine there (the engine models after its
-  PR 3).  UBX framing and decoding come from gps-wire's `ublox-ubx`
-  (<https://github.com/charlieh0tel/gps-wire>), at the tag smartclock's
+  message IDs and the deframer come from gps-wire's `motorola-oncore`,
+  the engine from smartclock's `smartclock-gps`, a git dependency the
+  manifests pin.  UBX framing and decoding come from gps-wire's
+  `ublox-ubx`
+  (<https://github.com/charlieh0tel/gps-wire>), both at the tag smartclock's
   `Cargo.toml` names (at another, cargo builds two copies, whose types
   do not mix): a `Streamer` gives whole
   messages up to NAV-PVT's 92 bytes, NAV-SAT and RXM-RAWX a header and

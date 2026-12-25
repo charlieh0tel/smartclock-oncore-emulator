@@ -20,6 +20,12 @@ use embassy_time::Timer;
 use embedded_io_async::Read;
 use embedded_io_async::ReadReady;
 use embedded_io_async::Write;
+use motorola_oncore::framing;
+use motorola_oncore::framing::Deframer;
+use motorola_oncore::framing::FrameError;
+use motorola_oncore::framing::MessageId;
+use motorola_oncore::message;
+use motorola_oncore::message::MAX_COMMAND;
 use oncore_core::control::CONFIGURE_REQUESTS;
 use oncore_core::emulator::Configuration;
 use oncore_core::emulator::Emulator;
@@ -39,11 +45,6 @@ use oncore_core::units::GpsWeek;
 use oncore_core::units::Seconds;
 use smartclock_gps::engine::Output;
 use smartclock_gps::engine::ReceiverControl;
-use smartclock_gps::oncore;
-use smartclock_gps::oncore::Deframer;
-use smartclock_gps::oncore::FrameError;
-use smartclock_gps::oncore::MAX_COMMAND;
-use smartclock_gps::oncore::MessageId;
 use smartclock_gps::record::ReceiverMode;
 use smartclock_gps::units::Milliseconds;
 use ublox_ubx::frame::message_id;
@@ -860,8 +861,8 @@ fn milliseconds(now: Instant) -> Milliseconds<u64> {
 /// commands, and the bench's.
 pub fn command_length(id: MessageId) -> Option<usize> {
     match BENCH_COMMANDS.iter().find(|(bench, ..)| *bench == id) {
-        Some((_, argument, _)) => Some(oncore::OVERHEAD + argument.len()),
-        None => oncore::command_length(id),
+        Some((_, argument, _)) => Some(framing::OVERHEAD + argument.len()),
+        None => message::command_length(id),
     }
 }
 
@@ -933,7 +934,7 @@ impl Serve {
                         .find(|(bench, argument, _)| *bench == id && frame.data() == argument)
                     {
                         let mut b = [0u8; MAX_COMMAND];
-                        if let Ok(n) = oncore::encode(id, &argument, &mut b) {
+                        if let Ok(n) = framing::encode(id, &argument, &mut b) {
                             out.oncore.append(&b[..n]);
                         }
                         self.exit = Some(exit);
