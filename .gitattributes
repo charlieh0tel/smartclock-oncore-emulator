@@ -1,0 +1,6 @@
+# Manuals kept in Git LFS; the other PDFs are in the history itself.
+third_party/motorola/basic-oncore-engg-notes.pdf filter=lfs diff=lfs merge=lfs -text
+third_party/motorola/m12-users-guide-supplement.pdf filter=lfs diff=lfs merge=lfs -text
+third_party/motorola/m12m-users-guide.pdf filter=lfs diff=lfs merge=lfs -text
+third_party/motorola/oncore-max232/*.pdf filter=lfs diff=lfs merge=lfs -text
+third_party/motorola/oncore-users-guide-rev-7.pdf filter=lfs diff=lfs merge=lfs -text
