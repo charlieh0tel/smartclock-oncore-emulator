@@ -176,8 +176,7 @@ of RAM between statics and one stack.
   and less than 6 KB from the statics' end to the stack's top.  Large
   locals, arguments and returns show up as frames.  It checks one
   function at a time, not the worst case down a call chain: the 6 KB
-  covers the deepest chain traced (about 3.75 KB with an interrupt on
-  top, PLAN.md) with margin.
+  covers the highest peak measured (4.1 KB, PLAN.md) with margin.
 - When the firmware grows, report its flash, RAM and stack against the
   STM32C091's 256 KB and 36 KB: `llvm-size` of the production build,
   and the stack's peak from stack painting (PLAN.md) with both ports

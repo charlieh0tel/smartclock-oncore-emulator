@@ -65,10 +65,9 @@ WORD_RANGE = 1 << 32
 # The limit by default, bytes: AGENTS.md's.
 DEFAULT_LIMIT = 1536
 DEFAULT_TOP = 10
-# The room for the stack every build must leave, bytes: the deepest chain
-# traced in the production disassembly (2026-10-31), about 3.5 KB with
-# an interrupt on top, 3.75 KB with RTT's logging, and margin for panic
-# formatting and the paths not traced.
+# The room for the stack every build must leave, bytes: the highest peak
+# measured (PLAN.md), 4.1 KB, and margin for panic formatting and the
+# paths not run.
 STACK_RESERVE = 6144
 # The disassembler's name for a 32-bit ARM image.
 ARM = "file format elf32-littlearm"
