@@ -81,6 +81,50 @@ as the SCPI manuals.
                              21 bytes), which TRM0003 rev 3.2 predates.
                              SHA-256 385b402fc64037aee4314ca72697dbe114f9270f4eea293563326f3f225abc41.
 
+The next five are added here, not from smartclockmon.
+
+  oncore-users-guide-rev-7.pdf
+                             "Oncore GPS User's Guide", Motorola,
+                             revision 7.0, May 1996, 255 pages, a
+                             scan with OCR text that misreads in
+                             places: check a value against the page's
+                             image. The Basic, XT and VP Oncore:
+                             receivers, installation, system
+                             integration and 1 PPS timing (chapter 5)
+                             and the I/O commands (chapter 6). The
+                             revision and date VPCommands.pdf gives
+                             for TRM0001, which it was audited
+                             against; the scan shows part number
+                             68P41117U01, not TRM0001.
+                             SHA-256 5ec5347b8c0e6fafc2c6643c8cefe16e8d272f1e7f85f7480697826ad63f7c9c.
+  basic-oncore-engg-notes.pdf
+                             "Basic Oncore Engineering Notes",
+                             Motorola Position and Navigation Systems
+                             Business, 23 May 1995, 9 pages, as
+                             archived by Synergy Systems, LLC in July
+                             2002. Specifications, pin-out, power,
+                             antenna, RTC and 1 PPS signal definition
+                             for the 6 channel Basic Oncore.
+                             SHA-256 81c5458f472ac22f685797aeb9b1f79723b5c8aa2071acb3badd88481e99495b.
+  m12-users-guide-supplement.pdf
+                             "M12 Oncore User's Guide Supplement",
+                             Motorola, revision 1.0, 25 January 2000,
+                             128 pages. The M12, before the M12+:
+                             specifications and I/O commands.
+                             SHA-256 83000f1e95600d335e5cc15229f53ce7f493ac4e158100e0a9761ba2411d323d.
+  m12m-users-guide.pdf       "M12M GPS Receiver User's Guide",
+                             i-Lotus Corporation Pte. Ltd., revision
+                             D, 12 May 2008, 239 pages. The M12M, the
+                             M12+'s successor, and its binary
+                             messages.
+                             SHA-256 044cf6535696044d1d931219d61edd1745e6c954ddd8ce5a9e3470613186f46e.
+  oncore-max232/             An RS-232 adapter for an Oncore, a
+                             MAX232 board, author not stated, May
+                             2012: pcb-artwork.pdf and
+                             parts-layout.pdf, one page each.
+                               pcb-artwork.pdf  c67c1e40dde6da52f1c1e46c5040824edaf107b4f370e14a8ecb16cd8258c8b4
+                               parts-layout.pdf d28c76e3a5f26f6f64ecaad8168776dc93a98aa3fb59cdbfbcdc37c98d4b71e3
+
 In `synergy/` here (`motorola/` in smartclockmon).
 
   SSR-VP-UT-and-GT-Drop-In-ReplacementsTN484-D-031925.pdf
