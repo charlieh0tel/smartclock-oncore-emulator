@@ -11,9 +11,11 @@
 - Fitting a board in a 58503A: its `:GPS:REF:BIAS` is added to `@@Az`,
   so the board's pulse moves earlier by it; read it first
   (`docs/emu-board-bring-up.md`, "In the 58503A").
-- `oncore-fw/examples/timing.rs` on a NUCLEO-C092RC: it runs the
-  Emulator, smartclock-gps's engine; PLAN.md's figures (2026-10-30)
-  are of the engine it replaced.
+- The emulator's second takes 75 ms (PLAN.md): find what in it does, and
+  whether it can be worked out less often than each second.
+- The stack's peak under the stress run (PLAN.md) on the current
+  firmware, and the deepest chain traced again: the peak through lock,
+  4.1 KB, is over the 3.75 KB traced on 2026-10-31.
 - An `async` set-up (the port split, ACKs through a `Signal`) only if
   `oncore-app`'s `Setup` keeps growing.
 - Run `oncore-host` against a Z3801A or Z3805A on J1's lines.  Against

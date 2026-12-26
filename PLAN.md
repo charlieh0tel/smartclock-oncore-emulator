@@ -752,12 +752,14 @@ must run with those images, so the tests check against them too.
   logged.  Its tests run it between a fake module, or
   a silent one, and a fake instrument.  With the module silent the second runs
   each second, after 1.5 s without an epoch.  On the STM32C0 at 48 MHz
-  (`oncore-fw/examples/timing.rs`, the trace's second minute, on a
-  NUCLEO-C092RC, 2026-10-30), longest and mean an epoch: the module's
-  messages 8.0 and 5.9 ms, the engine's second 5.3 and 5.1 ms, the
-  alert computation 2.1 and 0.4 ms, a selection step 18 and 186 ms, a
-  correction step (one satellite) 37 and 355 ms; about 55% of each
-  second.  A step holds the instrument's answers back up to 37 ms.
+  (`oncore-fw/examples/timing.rs`, the trace's second minute, on the
+  board, 710a876, 2026-12-25), longest and mean an epoch: the module's
+  messages 5.4 and 3.5 ms, the emulator's second (Time RAIM, the
+  record, the engine's messages) 76 and 75 ms, the
+  alert computation 1.1 and 0.2 ms, a selection step 16 and 187 ms, a
+  correction step (one satellite) 37 and 356 ms; about 62% of each
+  second.  fw-v1.0.0 measures the same.  The emulator's second holds the
+  instrument's answers back up to 76 ms, a step up to 37 ms.
 - **Test data:** `firmware/testdata/neo-m8t-2026-10-28.ubx`, fifteen
   minutes of a NEO-M8T-0 (TIM 1.10, as the board's module) with every
   message the engine reads and the GPS subframes, moved to the
@@ -845,9 +847,9 @@ must run with those images, so the tests check against them too.
   KB (`build.rs`).  The STM32C091FC has 256 KB of
   flash and 36 KB of RAM; with the navigation message, orbits, magnetic
   model and pseudorange corrections the production build measures
-  103.2 KB of flash (text and data) and 16.9 KB of static RAM (data and
-  bss), the `rtt` build 115.7 KB and 17.2 KB (`llvm-size`, Rust 1.99.1,
-  smartclock main cb968ece), where the STM32C011F6 it replaced has 32 KB
+  108.5 KB of flash (text and data) and 17.2 KB of static RAM (data and
+  bss), the `rtt` build 121.7 KB and 17.5 KB (`llvm-size`, Rust 1.99.1,
+  710a876), where the STM32C011F6 it replaced has 32 KB
   and 6 KB.  smartclock-gps-ublox's decoders, every field of each
   message, are about 7.5 KB of that flash.  The ephemerides' subframes,
   decoded, are 2.5 KB of that RAM.  The
@@ -867,15 +869,19 @@ must run with those images, so the tests check against them too.
   build 3.37 KB.  Under a stress
   run in place of the instrument (every command, in range, out of range
   and as a query; ten `@@Cj` at once; a break and bytes at 4800 for
-  framing errors; `@@Cf`; 24 rounds in 10 minutes): 3.6 KB.  That is a
-  watermark, not a bound.  The deepest chain traced in the production
+  framing errors; `@@Cf`; 24 rounds in 10 minutes): 3.6 KB.  710a876 on the
+  board, 2026-12-25, both ports active, from power-on through lock,
+  `*TST?` and relock with the 58503A 3704, Z3816A 4001 and 58503B 1.01.04
+  images in emulation, on the `vp`, `ut-plus` and `vp-six` models: 4.1 KB
+  (4200 bytes); the stress run is not measured on it.  These are
+  watermarks, not bounds.  The deepest chain traced in the production
   disassembly (2026-10-31) is about 3.4 KB: `run`, `tick`,
   `send_extension` (the WMM), `cos`'s argument reduction and a double
   multiply; an interrupt on top makes about 3.5 KB, 3.75 KB in the
   `rtt` build with its UART-error logging.  Panic formatting is not
   bounded.  `make stack` requires 6 KB of room for the stack in every
-  build (AGENTS.md, Stack and RAM): the C091 leaves 19.0 KB, the C092
-  13.0 KB.
+  build (AGENTS.md, Stack and RAM): the C091 leaves 18.8 KB, the C092
+  12.8 KB.
 
 ## Choosing the module
 

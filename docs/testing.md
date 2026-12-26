@@ -39,14 +39,14 @@ tracking and relock are the run of every image of 2026-12-24 and 25
 
 | Check | Z3801A 3543 | Z3805A 3543B | 58503A 3704 | 58503B 1.01.04 | Z3816A 4001 | Z3817A 3752 |
 |---|---|---|---|---|---|---|
-| Power-on to lock, VP | 171 s | 172 s | 140 s | 141 s | 152 s | 391 s, `z3817a` build |
+| Power-on to lock, VP | 171 s | 172 s | 140 s | 141 s | 152 s | 391 s, `z3817a` model |
 | Power-on to lock, `vp-six` | | | 154 s | 153 s | 162 s | |
 | Power-on to lock, `ut-plus` | | | | 133 s | 141 s | |
 | Tracking, VP | 6 | 6 | 8 | 8 | 7 | 8 |
 | `*TST?`, relock, VP | 192 s | 183 s | 153 s | 143 s | 162 s | 398 s |
 | Longest run, locked throughout | 7 h | not yet | 3 h | 2.7 h | not yet | not yet |
 | GPS week boundary | not run | not run | not run | locked through it, date right, on the board | not run | not run |
-| Date, `:PTIMe:DATE?` ("The date") | right from 159 s | right from 165 s | right from 135 s | right from 141 s | right from 135 s | right from 376 s, `z3817a` build |
+| Date, `:PTIMe:DATE?` ("The date") | right from 159 s | right from 165 s | right from 135 s | right from 141 s | right from 135 s | right from 376 s, `z3817a` model |
 | Self Test, GPS Rcv | OK, OK | OK, OK | OK, OK | OK, OK | OK, OK | OK, OK |
 | `:SYST:ERR?`, alarms locked | no error, none | no error, none | no error, none | no error, none | no error, none | no error, none |
 
@@ -75,7 +75,7 @@ date, seconds from power-on:
 | 58503A 3704 | 135 | 150 | | 135 | 135 to 150; none in 2 runs of 14 | |
 | 58503B 1.01.04 | 123 | 141 | 123 | 141 | 141 | 123 |
 | Z3816A 4001 | 135 | 153 | 135 | 135 | 153 | 135 |
-| Z3817A 3752 | 393 | | | 376, the `z3817a` build | | |
+| Z3817A 3752 | 393 | | | 376, the `z3817a` model | | |
 
 The Z3817A runs on the emulator's `boards/z3817a.toml`, `oncore-host`
 with `--initial-config z3817a`; it passes through "Power-up: TIMEREF"
