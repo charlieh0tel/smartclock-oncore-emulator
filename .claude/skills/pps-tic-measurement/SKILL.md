@@ -79,12 +79,15 @@ then on to the scope, terminated there.  The CNS cancels out of
 receiver A - receiver B.
 
 1. Same antenna and matched cables for every receiver; all in position
-   hold at the same position (the CNS's, read from GPSTime's raw log;
-   ellipsoid height for the u-blox, `@@As` type 0 for a VP).  Positions
-   go to the receivers only, never into a file, a page or a message.
+   hold at the same position (the CNS's, `[position]` in the private
+   config of `cns`, the cnsclockii repository's tool; ellipsoid height
+   for the u-blox, `@@As` type 0 for a VP).  Positions go to the
+   receivers only, never into a file, a page or a message.
 2. Check the reference stays early of every receiver (the CNS's 1 us,
-   `@@Ay` 999 999 000), and read its `@@Ay` and `@@Az` from GPSTime's raw
-   log; record both with the run.
+   `@@Ay` 999 999 000), and read its `@@Ay`, `@@Az` and hold with
+   `cns check` on the clock's host (it queries the clock: not while
+   another experiment uses it);
+   record them with the run, no position.
 3. `tic_setup.py` on each counter: the same level on both starts (the
    reference edge's 50% point), each stop at its own edge's; 1 MOhm, DC.
 4. Both logs at once, detached:
