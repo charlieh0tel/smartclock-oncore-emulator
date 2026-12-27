@@ -17,8 +17,9 @@ and no others (`docs/oncore-messages.md`).
 
 ## Status
 
-- Firmware [fw-v1.0.0](https://github.com/charlieh0tel/smartclock-oncore-emulator/releases/tag/fw-v1.0.0):
-  an image for each receiver model, with SHA256SUMS.
+- Firmware [fw-v1.1.0](https://github.com/charlieh0tel/smartclock-oncore-emulator/releases/tag/fw-v1.1.0):
+  one image for every receiver model, with SHA256SUMS; the flashing tool
+  sets the model (`bench/README.md`).
 - The 58503A 3704, 58503B, Z3801A, Z3805A, Z3816A and Z3817A images
   lock in emulation, against the board on its test jig
   ([coverage](https://charlieh0tel.github.io/smartclock-oncore-emulator/coverage.html),
