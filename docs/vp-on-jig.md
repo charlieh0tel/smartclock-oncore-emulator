@@ -351,7 +351,7 @@ En`, then `series` and `stats`; 3600 seconds without a gap, 2026-11-18.
 | -------- | ------ |
 | LEA-M8T - VP, sawtooths out | +79.9 ns median, 3.1 ns sd; 15-minute means 78.3 to 81.4 ns |
 | The same on the scope, raw, 60 shots | 77.3 +- 3.8 ns |
-| LEA-M8T - CNS, less the 1 us | +31.5 ns (sawtooth out; r -0.98 with -qErr) |
+| LEA-M8T - CNS, less the 1 us | +31.5 ns (sawtooth out; r -0.98 with qErr) |
 | VP - CNS, less the 1 us | -48.4 ns (sawtooth out; r +0.99, its pulse late by its sawtooth) |
 
 The CNS's `@@Az` stepped 48 -> 0 -> 48 ns (GPSTime closed, the receiver
